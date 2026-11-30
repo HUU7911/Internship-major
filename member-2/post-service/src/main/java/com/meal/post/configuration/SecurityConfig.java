@@ -36,6 +36,7 @@ public class SecurityConfig {
                 authorizeRequests
                         .requestMatchers(AUTH_ENDPOINT).hasAnyRole("STAFF", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/banner/getAll", "/getAllPost").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .anyRequest().authenticated());
 
         http.oauth2ResourceServer(oauth2 ->

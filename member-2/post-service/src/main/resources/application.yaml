@@ -32,3 +32,10 @@ management:
       show-details: always
       probes:
         enabled: true
+
+logging:
+  file:
+    name: logs/post-service.log
+  level:
+    root: INFO
+    com.meal.order: DEBUG

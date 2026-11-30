@@ -50,3 +50,10 @@ eureka:
     fetch-registry: true
     service-url:
       defaultZone: ${EUREKA}
+
+logging:
+  file:
+    name: logs/order-service.log
+  level:
+    root: INFO
+    com.meal.order: DEBUG

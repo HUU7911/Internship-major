@@ -1,0 +1,373 @@
+{
+  "info": {
+	"_postman_id": "a8c92b72-4a2c-4e8c-9d6a-22c0a2202202",
+	"name": "Shop Meal - Q2.2 Consumer Provider",
+	"description": "Test integration between Order Service (Consumer) and Product Service (Provider) through API Gateway using OpenFeign and Eureka.",
+	"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+	"type": "bearer",
+	"bearer": [
+	  {
+		"key": "token",
+		"value": "{{token}}",
+		"type": "string"
+	  }
+	]
+  },
+  "variable": [
+	{
+	  "key": "baseUrl",
+	  "value": "http://localhost:8888"
+	},
+	{
+	  "key": "token",
+	  "value": ""
+	},
+	{
+	  "key": "productId",
+	  "value": ""
+	},
+	{
+	  "key": "productSize",
+	  "value": ""
+	},
+	{
+	  "key": "quantity",
+	  "value": "2"
+	},
+	{
+	  "key": "receiverName",
+	  "value": "Nguyen Van A"
+	},
+	{
+	  "key": "phone",
+	  "value": "0912345678"
+	},
+	{
+	  "key": "address",
+	  "value": "Ha Noi, Viet Nam"
+	},
+	{
+	  "key": "paymentMethod",
+	  "value": "COD"
+	},
+	{
+	  "key": "invalidProductId",
+	  "value": "invalid-product-id-q22"
+	}
+  ],
+  "item": [
+	{
+	  "name": "01 - Provider - Get Product Snapshot",
+	  "request": {
+		"method": "GET",
+		"header": [
+		  {
+			"key": "Accept",
+			"value": "application/json"
+		  }
+		],
+		"url": {
+		  "raw": "{{baseUrl}}/api/v1/product/food/snapshot/{{productId}}",
+		  "host": [
+			"{{baseUrl}}"
+		  ],
+		  "path": [
+			"api",
+			"v1",
+			"product",
+			"food",
+			"snapshot",
+			"{{productId}}"
+		  ]
+		},
+		"description": "Get product snapshot from Provider through API Gateway."
+	  },
+	  "event": [
+		{
+		  "listen": "test",
+		  "script": {
+			"type": "text/javascript",
+			"exec": [
+			  "pm.test('HTTP status is 200', function () {",
+			  "    pm.response.to.have.status(200);",
+			  "});",
+			  "const json = pm.response.json();",
+			  "const result = json.results;",
+			  "pm.test('Response contains product snapshot', function () {",
+			  "    pm.expect(result).to.be.an('object');",
+			  "    pm.expect(result.id).to.exist;",
+			  "    pm.expect(result.size).to.be.an('array').that.is.not.empty;",
+			  "    pm.expect(result.price).to.be.an('array').that.is.not.empty;",
+			  "});",
+			  "if (result && result.id) {",
+			  "    pm.collectionVariables.set('productId', result.id);",
+			  "    if (result.size && result.size.length > 0) {",
+			  "        pm.collectionVariables.set('productSize', result.size[0]);",
+			  "    }",
+			  "}"
+			]
+		  }
+		}
+	  ]
+	},
+	{
+	  "name": "02 - Consumer - Buy Now Success",
+	  "request": {
+		"method": "POST",
+		"header": [
+		  {
+			"key": "Content-Type",
+			"value": "application/json"
+		  }
+		],
+		"body": {
+		  "mode": "raw",
+		  "raw": "{\n  \"order\": {\n    \"receiverName\": \"{{receiverName}}\",\n    \"phone\": \"{{phone}}\",\n    \"address\": \"{{address}}\",\n    \"note\": \"Test Q2.2 Consumer Provider\",\n    \"paymentMethod\": \"{{paymentMethod}}\"\n  },\n  \"productId\": \"{{productId}}\",\n  \"quantity\": {{quantity}},\n  \"size\": \"{{productSize}}\"\n}"
+		},
+		"url": {
+		  "raw": "{{baseUrl}}/api/v1/order/buyNow/create",
+		  "host": [
+			"{{baseUrl}}"
+		  ],
+		  "path": [
+			"api",
+			"v1",
+			"order",
+			"buyNow",
+			"create"
+		  ]
+		},
+		"description": "Create order. Order Service calls Product Service using OpenFeign."
+	  },
+	  "event": [
+		{
+		  "listen": "test",
+		  "script": {
+			"type": "text/javascript",
+			"exec": [
+			  "pm.test('Order creation returns success', function () {",
+			  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+			  "});",
+			  "const json = pm.response.json();",
+			  "pm.test('Response contains order result', function () {",
+			  "    pm.expect(json.results).to.exist;",
+			  "});"
+			]
+		  }
+		}
+	  ]
+	},
+	{
+	  "name": "03 - Provider - Product Not Found",
+	  "request": {
+		"method": "GET",
+		"header": [],
+		"url": {
+		  "raw": "{{baseUrl}}/api/v1/product/food/snapshot/{{invalidProductId}}",
+		  "host": [
+			"{{baseUrl}}"
+		  ],
+		  "path": [
+			"api",
+			"v1",
+			"product",
+			"food",
+			"snapshot",
+			"{{invalidProductId}}"
+		  ]
+		},
+		"description": "Provider should return 404 when product does not exist."
+	  },
+	  "event": [
+		{
+		  "listen": "test",
+		  "script": {
+			"type": "text/javascript",
+			"exec": [
+			  "pm.test('Provider returns 404', function () {",
+			  "    pm.response.to.have.status(404);",
+			  "});"
+			]
+		  }
+		}
+	  ]
+	},
+	{
+	  "name": "04 - Consumer - Provider Product Not Found",
+	  "request": {
+		"method": "POST",
+		"header": [
+		  {
+			"key": "Content-Type",
+			"value": "application/json"
+		  }
+		],
+		"body": {
+		  "mode": "raw",
+		  "raw": "{\n  \"order\": {\n    \"receiverName\": \"{{receiverName}}\",\n    \"phone\": \"{{phone}}\",\n    \"address\": \"{{address}}\",\n    \"note\": \"Test Provider 404\",\n    \"paymentMethod\": \"{{paymentMethod}}\"\n  },\n  \"productId\": \"{{invalidProductId}}\",\n  \"quantity\": 2,\n  \"size\": \"M\"\n}"
+		},
+		"url": {
+		  "raw": "{{baseUrl}}/api/v1/order/buyNow/create",
+		  "host": [
+			"{{baseUrl}}"
+		  ],
+		  "path": [
+			"api",
+			"v1",
+			"order",
+			"buyNow",
+			"create"
+		  ]
+		},
+		"description": "Consumer should translate Feign 404 into PRODUCT_NOT_FOUND."
+	  },
+	  "event": [
+		{
+		  "listen": "test",
+		  "script": {
+			"type": "text/javascript",
+			"exec": [
+			  "pm.test('Consumer returns product not found', function () {",
+			  "    pm.response.to.have.status(404);",
+			  "});"
+			]
+		  }
+		}
+	  ]
+	},
+	{
+	  "name": "05 - Consumer - Invalid Quantity",
+	  "request": {
+		"method": "POST",
+		"header": [
+		  {
+			"key": "Content-Type",
+			"value": "application/json"
+		  }
+		],
+		"body": {
+		  "mode": "raw",
+		  "raw": "{\n  \"order\": {\n    \"receiverName\": \"{{receiverName}}\",\n    \"phone\": \"{{phone}}\",\n    \"address\": \"{{address}}\",\n    \"note\": \"Test invalid quantity\",\n    \"paymentMethod\": \"{{paymentMethod}}\"\n  },\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 0,\n  \"size\": \"{{productSize}}\"\n}"
+		},
+		"url": {
+		  "raw": "{{baseUrl}}/api/v1/order/buyNow/create",
+		  "host": [
+			"{{baseUrl}}"
+		  ],
+		  "path": [
+			"api",
+			"v1",
+			"order",
+			"buyNow",
+			"create"
+		  ]
+		},
+		"description": "Validation should reject quantity less than 1."
+	  },
+	  "event": [
+		{
+		  "listen": "test",
+		  "script": {
+			"type": "text/javascript",
+			"exec": [
+			  "pm.test('Invalid quantity returns 400', function () {",
+			  "    pm.response.to.have.status(400);",
+			  "});"
+			]
+		  }
+		}
+	  ]
+	},
+	{
+	  "name": "06 - Consumer - Unauthorized",
+	  "request": {
+		"auth": {
+		  "type": "noauth"
+		},
+		"method": "POST",
+		"header": [
+		  {
+			"key": "Content-Type",
+			"value": "application/json"
+		  }
+		],
+		"body": {
+		  "mode": "raw",
+		  "raw": "{\n  \"order\": {\n    \"receiverName\": \"{{receiverName}}\",\n    \"phone\": \"{{phone}}\",\n    \"address\": \"{{address}}\",\n    \"paymentMethod\": \"{{paymentMethod}}\"\n  },\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 2,\n  \"size\": \"{{productSize}}\"\n}"
+		},
+		"url": {
+		  "raw": "{{baseUrl}}/api/v1/order/buyNow/create",
+		  "host": [
+			"{{baseUrl}}"
+		  ],
+		  "path": [
+			"api",
+			"v1",
+			"order",
+			"buyNow",
+			"create"
+		  ]
+		},
+		"description": "Send request without JWT. Endpoint must require authentication."
+	  },
+	  "event": [
+		{
+		  "listen": "test",
+		  "script": {
+			"type": "text/javascript",
+			"exec": [
+			  "pm.test('Unauthorized request returns 401', function () {",
+			  "    pm.response.to.have.status(401);",
+			  "});"
+			]
+		  }
+		}
+	  ]
+	},
+	{
+	  "name": "07 - Consumer - Provider Unavailable",
+	  "request": {
+		"method": "POST",
+		"header": [
+		  {
+			"key": "Content-Type",
+			"value": "application/json"
+		  }
+		],
+		"body": {
+		  "mode": "raw",
+		  "raw": "{\n  \"order\": {\n    \"receiverName\": \"{{receiverName}}\",\n    \"phone\": \"{{phone}}\",\n    \"address\": \"{{address}}\",\n    \"note\": \"Test Provider unavailable\",\n    \"paymentMethod\": \"{{paymentMethod}}\"\n  },\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 2,\n  \"size\": \"{{productSize}}\"\n}"
+		},
+		"url": {
+		  "raw": "{{baseUrl}}/api/v1/order/buyNow/create",
+		  "host": [
+			"{{baseUrl}}"
+		  ],
+		  "path": [
+			"api",
+			"v1",
+			"order",
+			"buyNow",
+			"create"
+		  ]
+		},
+		"description": "Stop Product Service before sending this request. Consumer should return 502."
+	  },
+	  "event": [
+		{
+		  "listen": "test",
+		  "script": {
+			"type": "text/javascript",
+			"exec": [
+			  "pm.test('Provider unavailable returns 502', function () {",
+			  "    pm.response.to.have.status(502);",
+			  "});"
+			]
+		  }
+		}
+	  ]
+	}
+  ]
+}

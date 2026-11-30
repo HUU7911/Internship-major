@@ -122,14 +122,26 @@ public class OrderService {
 
     @Transactional
     public OrderResponse buyNow(CreateOrderRequest request, FoodOrderRequest foodRequest) {
-        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        if (request == null || foodRequest == null
+                || !StringUtils.hasText(foodRequest.productId())
+                || !StringUtils.hasText(foodRequest.size())) {
+            throw new AppException(ErrorCode.PRODUCT_SERVICE_ERROR);
+        }
+
+        if (foodRequest.quantity() <= 0) {
+            throw new AppException(ErrorCode.INVALID_QUANTITY);
+        }
+
+        String userId = SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getName();
 
         ApiResponse<FoodSnapshotResponse> response;
 
         try {
             response = productClient.getProduct(foodRequest.productId());
         } catch (FeignException.NotFound e) {
-            log.warn("Product not found: {}", foodRequest.productId());
+            log.warn("Product not found. productId={}", foodRequest.productId());
             throw new AppException(ErrorCode.PRODUCT_NOT_FOUND);
         } catch (FeignException e) {
             log.error("Product service error. productId={}, status={}",
@@ -138,25 +150,42 @@ public class OrderService {
         }
 
         if (response == null || response.getResults() == null) {
+            log.error("Product service returned empty response. productId={}",
+                    foodRequest.productId());
             throw new AppException(ErrorCode.PRODUCT_SERVICE_ERROR);
         }
 
         FoodSnapshotResponse food = response.getResults();
 
-        if (food.size() == null || food.price() == null
-                || food.size().size() != food.price().size()) {
+        if (!StringUtils.hasText(food.id())
+                || !StringUtils.hasText(food.name())
+                || !food.id().equals(foodRequest.productId())) {
+            log.error("Invalid product snapshot. productId={}, responseId={}, name={}",
+                    foodRequest.productId(), food.id(), food.name());
             throw new AppException(ErrorCode.PRODUCT_SERVICE_ERROR);
         }
 
-        int sizeIndex = food.size().indexOf(foodRequest.size());
+        if (food.size() == null || food.price() == null
+                || food.size().isEmpty()
+                || food.size().size() != food.price().size()) {
+            log.error("Invalid product size or price data. productId={}", food.id());
+            throw new AppException(ErrorCode.PRODUCT_SERVICE_ERROR);
+        }
+
+        String selectedSize = foodRequest.size().trim();
+        int sizeIndex = food.size().indexOf(selectedSize);
 
         if (sizeIndex < 0) {
+            log.warn("Invalid product size. productId={}, requestedSize={}, availableSizes={}",
+                    food.id(), selectedSize, food.size());
             throw new AppException(ErrorCode.INVALID_SIZE);
         }
 
         BigDecimal unitPrice = food.price().get(sizeIndex);
 
         if (unitPrice == null || unitPrice.signum() <= 0) {
+            log.error("Invalid product price. productId={}, size={}, price={}",
+                    food.id(), selectedSize, unitPrice);
             throw new AppException(ErrorCode.PRODUCT_SERVICE_ERROR);
         }
 
@@ -170,21 +199,26 @@ public class OrderService {
                 .receiverName(request.receiverName().trim())
                 .phone(request.phone().trim())
                 .address(request.address().trim())
-                .note(StringUtils.hasText(request.note()) ? request.note().trim() : null)
+                .note(StringUtils.hasText(request.note())
+                        ? request.note().trim()
+                        : null)
                 .status(OrderStatus.PENDING)
                 .paymentMethod(request.paymentMethod())
                 .paymentStatus(PaymentStatus.UNPAID)
                 .totalAmount(totalAmount)
                 .build();
 
-        order.getItems().add(OrderItem.builder()
+        OrderItem orderItem = OrderItem.builder()
                 .order(order)
                 .productId(food.id())
-                .size(foodRequest.size())
+                .productName(food.name().trim())
+                .image(food.image())
+                .size(selectedSize)
                 .unitPrice(unitPrice)
                 .quantity(foodRequest.quantity())
-                .image(food.image())
-                .build());
+                .build();
+
+        order.getItems().add(orderItem);
 
         Order saved = orderRepository.save(order);
 
@@ -197,6 +231,10 @@ public class OrderService {
         eventPublisher.publishEvent(
                 new OrderCreatedEvent(saved.getId(), saved.getOrderCode())
         );
+
+        log.info("Buy now order created successfully. orderId={}, productId={}, productName={}, quantity={}, totalAmount={}",
+                saved.getId(), food.id(), food.name(),
+                foodRequest.quantity(), totalAmount);
 
         return toResponse(saved, payment);
     }

@@ -15,7 +15,7 @@ public enum ErrorCode {
     INVALID_REQUEST(1004, "Invalid request", HttpStatus.BAD_REQUEST),
     ORDER_NOT_FOUND(2001, "Order not found", HttpStatus.NOT_FOUND),
     CART_EMPTY(2002, "Cart is empty", HttpStatus.BAD_REQUEST),
-    PRODUCT_NOT_FOUND(2003, "A product in your cart is no longer available", HttpStatus.BAD_REQUEST),
+    PRODUCT_NOT_FOUND(2003, "A product in your cart is no longer available", HttpStatus.NOT_FOUND),
     INVALID_ORDER_STATUS(2004, "Invalid order status transition", HttpStatus.BAD_REQUEST),
     ORDER_CANNOT_CANCEL(2005, "Order can no longer be cancelled", HttpStatus.BAD_REQUEST),
     INVALID_PAYMENT_OPERATION(2006, "Invalid payment operation for this order", HttpStatus.BAD_REQUEST),

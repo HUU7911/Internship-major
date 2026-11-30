@@ -109,8 +109,8 @@
         </processorPath>
         <module name="api-gateway" />
         <module name="payment-service" />
-        <module name="search-service" />
         <module name="notification-service" />
+        <module name="search-service" />
         <module name="contract-service" />
       </profile>
     </annotationProcessing>

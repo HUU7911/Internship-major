@@ -14,8 +14,8 @@ import org.springframework.http.HttpStatusCode;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public enum ErrorCode {
 
-    UNCATEGORIZED(1001, "Uncategorized", HttpStatus.BAD_REQUEST),
-    PRODUCT_NOT_FOUND(1002, "User not found", HttpStatus.NOT_FOUND),
+    UNCATEGORIZED(1001, "Uncategorized", HttpStatus.INTERNAL_SERVER_ERROR),
+    PRODUCT_NOT_FOUND(1002, "Product not found", HttpStatus.NOT_FOUND),
     USER_NOT_EXIST(1003, "User not exist", HttpStatus.BAD_REQUEST),
     PRODUCT_EXIST(1004, "User not exist", HttpStatus.BAD_REQUEST),
     UNAUTHORIZED(1005, "Unauthorized", HttpStatus.UNAUTHORIZED),

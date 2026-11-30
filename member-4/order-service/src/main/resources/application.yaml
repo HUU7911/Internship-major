@@ -39,10 +39,3 @@ eureka:
     fetch-registry: true
     service-url:
       defaultZone: ${EUREKA}
-
-app:
-  services:
-    cart-url: http://localhost:8085
-    product-url: http://localhost:8083
-    profile-url: http://localhost:8081
-    payment-url: http://localhost:8087

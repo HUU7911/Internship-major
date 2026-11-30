@@ -22,8 +22,13 @@ eureka:
     service-url:
       defaultZone: ${EUREKA}
 
-app:
-  config:
-    file-url: http://localhost:8088
-    profile-url: http://localhost:8081
-    product-url: http://localhost:8083
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true

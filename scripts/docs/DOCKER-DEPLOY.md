@@ -1,7 +1,7 @@
 # Shop Meal - Docker deployment (development)
 
 This repository is a Maven aggregator with independently versioned Spring Boot
-modules. The root `Dockerfile` builds one runnable service at a time with
+modules. The root `../../Dockerfile` builds one runnable service at a time with
 `mvn -pl <module> -am`, so `contract-service` is included when a service needs it. The shared contract
 module is packaged as a normal library JAR (Spring Boot repackaging is skipped
 for that module), not as a runnable application.
@@ -31,7 +31,7 @@ From the repository root:
 cp .env.docker.example .env
 ```
 
-Edit `.env`. The included values are for local development only. Configure
+Edit `../../.env`. The included values are for local development only. Configure
 Google OAuth, Brevo and PayOS values if you want to use those integrations.
 
 ## 3. Validate and build
@@ -57,7 +57,7 @@ Open:
 - API Gateway: http://localhost:8888
 - Eureka Dashboard: http://localhost:8761
 - Elasticsearch: http://localhost:9200
-- MinIO Console: http://localhost:9001 (credentials from `.env`)
+- MinIO Console: http://localhost:9001 (credentials from `../../.env`)
 - Kafka host bootstrap: `localhost:9092`
 
 Containers on the Compose network use Kafka `broker:9093`, MySQL `mysql:3306`,

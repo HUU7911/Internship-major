@@ -7,7 +7,7 @@ Tài liệu này hướng dẫn chạy toàn bộ dự án trên máy local (Win
 
 | Công cụ | Phiên bản | Ghi chú |
 |---|---|---|
-| JDK | **25** | Khai báo `java.version=25` trong tất cả `pom.xml` |
+| JDK | **25** | Khai báo `java.version=25` trong tất cả `../../pom.xml` |
 | Maven | 3.9+ | Hoặc dùng `mvnw` có sẵn trong từng service |
 | Docker Desktop | mới | Chạy MySQL, MongoDB, Redis, Kafka, Elasticsearch, MinIO |
 | Node.js | 20+ | Cho `web-app` (Vite 6) |
@@ -49,7 +49,7 @@ docker ps
 
 Compose khởi động các container: `broker` (Kafka), `shop-elasticsearch`, `shop-mysql`, `shop-mongodb`, `redis`, `shop-meal-minio`.
 
-Một số lưu ý với `docker-compose.yaml` hiện tại:
+Một số lưu ý với `../../docker-compose.yaml` hiện tại:
 
 - **Mật khẩu Elasticsearch**: `USERNAME` và `PASSWORD` trong compose không phải biến cấu hình hợp lệ của Elasticsearch (biến đúng là `ELASTIC_PASSWORD`). Vì vậy mật khẩu `elastic` sẽ được sinh ngẫu nhiên và bạn phải đặt lại ở mục 6.
 - **Kafka**: service `broker` chưa có `ports` ánh xạ `9092:9092`. Nếu các service chạy trên máy host không kết nối được `localhost:9092`, hãy thêm vào `broker`:
@@ -60,15 +60,15 @@ Một số lưu ý với `docker-compose.yaml` hiện tại:
 - **MinIO**: có trong compose nhưng `file-service` hiện không dùng (dependency đang bị comment). File upload được lưu ở `./upload` và metadata ở MongoDB.
 - **Mật khẩu mặc định** của MySQL, MongoDB, MinIO trong compose là `123456`.
 
-## 5. Bước 3: Cấu hình biến môi trường (`.env`)
+## 5. Bước 3: Cấu hình biến môi trường (`../../.env`)
 
-Các service đọc biến từ file `.env` ở **thư mục gốc** `shop-meal/` thông qua thư viện `dotenv-java`.
+Các service đọc biến từ file `../../.env` ở **thư mục gốc** `shop-meal/` thông qua thư viện `dotenv-java`.
 
 ```bash
 cp .env.example .env
 ```
 
-Điền các giá trị vào `.env`:
+Điền các giá trị vào `../../.env`:
 
 | Nhóm | Biến | Ý nghĩa |
 |---|---|---|
@@ -82,11 +82,11 @@ cp .env.example .env
 | Payment | `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Lấy từ tài khoản PayOS |
 | File / Post | `FILE_URL`, `POST_DB` | URI MongoDB, ví dụ `mongodb://root:123456@localhost:27017/post_db?authSource=admin` |
 
-> **Quan trọng:** `dotenv-java` đọc file `.env` ở **thư mục làm việc hiện tại** (working directory).
+> **Quan trọng:** `dotenv-java` đọc file `../../.env` ở **thư mục làm việc hiện tại** (working directory).
 > - Chạy trong IntelliJ: đặt **Working directory** của mỗi cấu hình chạy là thư mục gốc `shop-meal` (đường dẫn dạng `C:\Documents\Backend\shop-meal`).
-> - Chạy bằng `mvn spring-boot:run` trong thư mục từng service thì sẽ không thấy `.env`. Hãy chạy từ thư mục gốc với `-Dspring-boot.run.workingDirectory=.`, hoặc đặt các biến thành biến môi trường hệ thống.
+> - Chạy bằng `mvn spring-boot:run` trong thư mục từng service thì sẽ không thấy `../../.env`. Hãy chạy từ thư mục gốc với `-Dspring-boot.run.workingDirectory=.`, hoặc đặt các biến thành biến môi trường hệ thống.
 
-> **Lưu ý `file-service`:** file `file-service/src/main/resources/application.yaml` đang ghi cứng URI MongoDB (kèm mật khẩu khác với compose). Hãy đổi thành `uri: ${FILE_URL}` để dùng biến trong `.env`, nếu không service sẽ không đăng nhập được MongoDB.
+> **Lưu ý `file-service`:** file `file-service/src/main/resources/application.yaml` đang ghi cứng URI MongoDB (kèm mật khẩu khác với compose). Hãy đổi thành `uri: ${FILE_URL}` để dùng biến trong `../../.env`, nếu không service sẽ không đăng nhập được MongoDB.
 
 ## 6. Bước 4: Cấu hình Elasticsearch (chứng chỉ SSL)
 
@@ -115,7 +115,7 @@ curl --cacert ./certs/http_ca.crt -u "elastic:MAT_KHAU" https://localhost:9200
 
 Thấy JSON có `cluster_name` và `version` là thành công.
 
-**6.4. Điền vào `.env`:**
+**6.4. Điền vào `../../.env`:**
 
 ```env
 PASSWORD=MAT_KHAU_VUA_RESET
@@ -128,7 +128,7 @@ Chỉ cần làm lại 6.1 và 6.2 khi xóa và tạo lại container Elasticsea
 
 ## 7. Bước 5: Build
 
-Từ thư mục gốc (parent `pom.xml` có đủ 12 module):
+Từ thư mục gốc (parent `../../pom.xml` có đủ 12 module):
 
 ```bash
 mvn clean install -DskipTests
@@ -166,7 +166,7 @@ cd web-app
 npm install
 ```
 
-Tạo `web-app/.env` (hoặc copy từ `web-app/.env.example` nếu có):
+Tạo `../../web-app/.env` (hoặc copy từ `web-app/.env.example` nếu có):
 
 ```env
 VITE_API_BASE_URL=http://localhost:8888/api/v1
@@ -194,8 +194,8 @@ Build production: `npm run build`, xem thử: `npm run preview`.
 
 | Triệu chứng | Nguyên nhân | Cách xử lý |
 |---|---|---|
-| `search-service` lỗi `FileNotFoundException ... http_ca.crt` | Biến `SSL` sai đường dẫn hoặc `.env` không được đọc | Sửa `SSL` thành đường dẫn thật, kiểm tra Working directory |
-| Biến `${...}` báo `Could not resolve placeholder` | Không tìm thấy `.env` | Chạy từ thư mục gốc hoặc đặt biến môi trường hệ thống |
+| `search-service` lỗi `FileNotFoundException ... http_ca.crt` | Biến `SSL` sai đường dẫn hoặc `../../.env` không được đọc | Sửa `SSL` thành đường dẫn thật, kiểm tra Working directory |
+| Biến `${...}` báo `Could not resolve placeholder` | Không tìm thấy `../../.env` | Chạy từ thư mục gốc hoặc đặt biến môi trường hệ thống |
 | `port is already allocated` khi `docker compose up` | Cổng 9200, 3306, 6379... đã bị chiếm | Dừng container/tiến trình cũ hoặc đổi cổng map. Xem bằng `docker ps -a` và `netstat -ano \| findstr :9200` |
 | `reset-password` lỗi `exit code 69` | Kết nối bằng IP nội bộ container | Thêm `--url https://localhost:9200` |
 | Service không kết nối được Kafka | Broker chưa publish cổng 9092 ra host | Thêm `ports: - "9092:9092"` cho `broker` |
@@ -205,5 +205,5 @@ Build production: `npm run build`, xem thử: `npm run preview`.
 
 ## 12. Bảo mật
 
-- Không commit `.env`, `certs/http_ca.crt` và mật khẩu lên Git công khai (`.gitignore` hiện đã loại `.env` và `target/`).
+- Không commit `../../.env`, `certs/http_ca.crt` và mật khẩu lên Git công khai (`.gitignore` hiện đã loại `.env` và `target/`).
 - Mật khẩu `123456` trong compose chỉ dùng cho môi trường dev local.

@@ -82,7 +82,7 @@ spring:
             certificate: "classpath:certs/http_ca.crt"
 ```
 
-### `.env` (nếu project dùng `dotenv-java`) hoặc biến môi trường
+### `../../.env` (nếu project dùng `dotenv-java`) hoặc biến môi trường
 
 ```
 ELASTIC_PASSWORD=MAT_KHAU
@@ -115,7 +115,7 @@ mvn clean package -DskipTests
 
 | Lỗi | Nguyên nhân | Cách xử lý |
 |---|---|---|
-| `FileNotFoundException: C:\elasticsearch-8.x.x\config\certs\http_ca.crt` | Còn đường dẫn mẫu `8.x.x` (chỗ giữ chỗ) trong cấu hình | Tìm `elasticsearch-8.x.x` bằng `Ctrl+Shift+F` trong IntelliJ (kiểm tra `application.yml`, `application.properties`, `.env`) rồi thay bằng cấu hình ở Bước 6 |
+| `FileNotFoundException: C:\elasticsearch-8.x.x\config\certs\http_ca.crt` | Còn đường dẫn mẫu `8.x.x` (chỗ giữ chỗ) trong cấu hình | Tìm `elasticsearch-8.x.x` bằng `Ctrl+Shift+F` trong IntelliJ (kiểm tra `application.yml`, `application.properties`, `../../.env`) rồi thay bằng cấu hình ở Bước 6 |
 | `The system cannot find the path specified` khi `copy` | Đường dẫn nguồn không tồn tại | Dùng `docker cp` thay vì `copy` nếu Elasticsearch chạy trên Docker |
 | `port is already allocated` khi `docker run` | Đã có container khác chiếm cổng 9200 | Dùng lại container đó, hoặc đổi cổng map (ví dụ `-p 9201:9200` và sửa `uris` thành `https://localhost:9201`). Xóa container lỗi bằng `docker rm TEN_CONTAINER` |
 | `docker cp` báo không thấy file | Security đang tắt hoặc đường dẫn khác | Thử `curl http://localhost:9200`. Nếu trả về JSON thì dùng `http://` và bỏ cấu hình SSL, username, password |
@@ -125,7 +125,7 @@ mvn clean package -DskipTests
 
 - Chỉ cần làm lại Bước 3 khi **xóa và tạo lại container** (chứng chỉ mới sẽ được sinh ra). Nếu dùng volume giữ thư mục `config` thì chứng chỉ được giữ nguyên.
 - Chứng chỉ chỉ hợp lệ cho các tên/IP: `localhost`, `127.0.0.1`, `::1` và một số IP/tên container. Vì vậy hãy kết nối qua `localhost` khi chạy service từ IntelliJ trên máy host.
-- **Không commit** `http_ca.crt` cùng mật khẩu lên Git công khai. Thêm vào `.gitignore` các file `.env` và thư mục `certs/` nếu cần.
+- **Không commit** `http_ca.crt` cùng mật khẩu lên Git công khai. Thêm vào `../../.gitignore` các file `.env` và thư mục `certs/` nếu cần.
 - Mật khẩu chỉ nên dùng cho môi trường dev local. Với môi trường thật, hãy đặt mật khẩu mạnh và quản lý bằng secret manager hoặc biến môi trường.
 
 ## Phương án thay thế (chỉ dùng khi dev local)

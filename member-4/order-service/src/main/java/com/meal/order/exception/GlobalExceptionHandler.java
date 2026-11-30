@@ -20,21 +20,16 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(value = Exception.class)
     ResponseEntity<ApiResponse> handleException(Exception e) {
-
-        log.error("Uncategorized exception: ", e);
-
-        e.printStackTrace();
+        log.error("Uncategorized exception", e);
 
         ErrorCode errorCode = ErrorCode.UNCATEGORIZED_EXCEPTION;
-        ApiResponse apiResponse = new ApiResponse();
-
-        apiResponse.setMessage(errorCode.getMessage());
-        apiResponse.setCode(errorCode.getCode());
-        apiResponse.setMessage(e.getMessage());
 
         return ResponseEntity
-                .badRequest()
-                .body(apiResponse);
+                .status(errorCode.getHttpStatusCode())
+                .body(ApiResponse.builder()
+                        .code(errorCode.getCode())
+                        .message(errorCode.getMessage())
+                        .build());
     }
 
     @ExceptionHandler(value = AppException.class)
@@ -46,7 +41,7 @@ public class GlobalExceptionHandler {
         apiResponse.setCode(errorCode.getCode());
 
         return ResponseEntity
-                .status(errorCode.getCode())
+                .status(errorCode.getHttpStatusCode())
                 .body(apiResponse);
     }
 

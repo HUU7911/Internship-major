@@ -46,7 +46,7 @@ public class GlobalExceptionHandler {
         apiResponse.setCode(errorCode.getCode());
 
         return ResponseEntity
-                .status(errorCode.getCode())
+                .status(errorCode.getHttpStatusCode())
                 .body(apiResponse);
     }
 

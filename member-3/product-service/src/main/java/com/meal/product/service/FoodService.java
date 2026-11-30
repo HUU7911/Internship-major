@@ -108,17 +108,17 @@ public class FoodService {
     }
 
     public FoodSnapshotResponse getFoodSnapshotById(String id) {
-        var food = foodRepository.findById(id).orElseThrow(
-                () -> new AppException(ErrorCode.PRODUCT_NOT_FOUND)
-        );
-
-        food = foodRepository.save(food);
+        var food = foodRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
 
         return FoodSnapshotResponse.builder()
-                .id(id)
+                .id(food.getId())
                 .name(food.getName())
                 .price(food.getPrice())
-                .image(food.getImages().getFirst())
+                .size(food.getSize())
+                .image(food.getImages().isEmpty()
+                        ? null
+                        : food.getImages().getFirst())
                 .build();
     }
 

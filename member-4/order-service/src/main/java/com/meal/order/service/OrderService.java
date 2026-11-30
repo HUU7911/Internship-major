@@ -124,18 +124,45 @@ public class OrderService {
     public OrderResponse buyNow(CreateOrderRequest request, FoodOrderRequest foodRequest) {
         String userId = SecurityContextHolder.getContext().getAuthentication().getName();
 
-        var product = productClient.getProduct(foodRequest.productId());
-        if (Objects.isNull(product) || Objects.isNull(product.getResults())) {
-            throw new AppException(ErrorCode.PRODUCT_NOT_FOUND);
-        }
-        var food = product.getResults();
+        ApiResponse<FoodSnapshotResponse> response;
 
-        if (!String.valueOf(food.size()).equals(foodRequest.size())) {
+        try {
+            response = productClient.getProduct(foodRequest.productId());
+        } catch (FeignException.NotFound e) {
+            log.warn("Product not found: {}", foodRequest.productId());
+            throw new AppException(ErrorCode.PRODUCT_NOT_FOUND);
+        } catch (FeignException e) {
+            log.error("Product service error. productId={}, status={}",
+                    foodRequest.productId(), e.status(), e);
+            throw new AppException(ErrorCode.PRODUCT_SERVICE_ERROR);
+        }
+
+        if (response == null || response.getResults() == null) {
+            throw new AppException(ErrorCode.PRODUCT_SERVICE_ERROR);
+        }
+
+        FoodSnapshotResponse food = response.getResults();
+
+        if (food.size() == null || food.price() == null
+                || food.size().size() != food.price().size()) {
+            throw new AppException(ErrorCode.PRODUCT_SERVICE_ERROR);
+        }
+
+        int sizeIndex = food.size().indexOf(foodRequest.size());
+
+        if (sizeIndex < 0) {
             throw new AppException(ErrorCode.INVALID_SIZE);
         }
 
-        BigDecimal unitPrice = (BigDecimal) food.price();
-        BigDecimal totalAmount = unitPrice.multiply(BigDecimal.valueOf(foodRequest.quantity()));
+        BigDecimal unitPrice = food.price().get(sizeIndex);
+
+        if (unitPrice == null || unitPrice.signum() <= 0) {
+            throw new AppException(ErrorCode.PRODUCT_SERVICE_ERROR);
+        }
+
+        BigDecimal totalAmount = unitPrice.multiply(
+                BigDecimal.valueOf(foodRequest.quantity())
+        );
 
         Order order = Order.builder()
                 .orderCode(generateOrderCode())
@@ -162,11 +189,14 @@ public class OrderService {
         Order saved = orderRepository.save(order);
 
         PaymentResponse payment = null;
+
         if (request.paymentMethod() == PaymentMethod.PAYOS) {
             payment = createPayOSPayment(saved);
         }
 
-        eventPublisher.publishEvent(new OrderCreatedEvent(saved.getId(), saved.getOrderCode()));
+        eventPublisher.publishEvent(
+                new OrderCreatedEvent(saved.getId(), saved.getOrderCode())
+        );
 
         return toResponse(saved, payment);
     }

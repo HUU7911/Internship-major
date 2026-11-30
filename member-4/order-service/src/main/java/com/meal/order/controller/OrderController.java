@@ -3,6 +3,7 @@ package com.meal.order.controller;
 import com.meal.contract.common.ApiResponse;
 import com.meal.contract.common.PageResponse;
 import com.meal.contract.dto.FoodOrderRequest;
+import com.meal.order.dto.request.BuyNowRequest;
 import com.meal.order.dto.request.CreateOrderRequest;
 import com.meal.order.dto.response.OrderResponse;
 import com.meal.order.service.OrderService;
@@ -28,13 +29,12 @@ public class OrderController {
     }
 
     @PostMapping("/buyNow/create")
-    ApiResponse<OrderResponse> buyNow(
-            @RequestBody CreateOrderRequest request,
-            @RequestBody FoodOrderRequest foodOrderRequest
-    ) {
+    ApiResponse<OrderResponse> buyNow(@RequestBody @Valid BuyNowRequest request) {
         return ApiResponse.<OrderResponse>builder()
-                .results(orderService.buyNow(request, foodOrderRequest))
-                .build();
+                .results(orderService.buyNow(
+                        request.order(),
+                        new FoodOrderRequest(request.productId(), request.quantity(), request.size(), null, null))
+                ).build();
     }
 
     @GetMapping("/my-orders")

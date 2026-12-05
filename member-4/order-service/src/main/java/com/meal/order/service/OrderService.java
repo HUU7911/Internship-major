@@ -2,12 +2,13 @@ package com.meal.order.service;
 
 import com.meal.contract.common.ApiResponse;
 import com.meal.contract.common.PageResponse;
-import com.meal.contract.dto.*;
-import com.meal.contract.event.OrderCreatedEvent;
-import com.meal.contract.event.OrderStatusChangedEvent;
 import com.meal.contract.constant.OrderStatus;
 import com.meal.contract.constant.PaymentMethod;
 import com.meal.contract.constant.PaymentStatus;
+import com.meal.contract.dto.*;
+import com.meal.contract.event.OrderCreatedEvent;
+import com.meal.contract.event.OrderStatusChangedEvent;
+import com.meal.order.dto.request.BuyNowRequest;
 import com.meal.order.dto.request.CreateOrderRequest;
 import com.meal.order.dto.response.OrderItemResponse;
 import com.meal.order.dto.response.OrderResponse;
@@ -93,6 +94,7 @@ public class OrderService {
                     .productId(cartItem.productId())
                     .productName(cartItem.productName())
                     .image(cartItem.image())
+                    .size(StringUtils.hasText(cartItem.size()) ? cartItem.size().trim() : null)
                     .unitPrice(cartItem.price())
                     .quantity(cartItem.quantity())
                     .build();
@@ -120,73 +122,69 @@ public class OrderService {
         return toResponse(savedOrder, payment);
     }
 
+    // Buy now
     @Transactional
-    public OrderResponse buyNow(CreateOrderRequest request, FoodOrderRequest foodRequest) {
-        if (request == null || foodRequest == null
-                || !StringUtils.hasText(foodRequest.productId())
-                || !StringUtils.hasText(foodRequest.size())) {
-            throw new AppException(ErrorCode.PRODUCT_SERVICE_ERROR);
+    public OrderResponse buyNow(BuyNowRequest request) {
+        if (Objects.isNull(request)) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
         }
 
-        if (foodRequest.quantity() <= 0) {
-            throw new AppException(ErrorCode.INVALID_QUANTITY);
+        if (!StringUtils.hasText(request.receiverName())
+                || !StringUtils.hasText(request.phone())
+                || !StringUtils.hasText(request.address())) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        }
+
+        PaymentMethod paymentMethod = request.paymentMethod();
+
+        if (Objects.isNull(paymentMethod)
+                || (paymentMethod != PaymentMethod.COD
+                && paymentMethod != PaymentMethod.PAYOS)) {
+            throw new AppException(ErrorCode.INVALID_PAYMENT_METHOD);
+        }
+
+        FoodOrderRequest foodRequest = request.foodRequest();
+
+        if (Objects.isNull(foodRequest)
+                || !StringUtils.hasText(foodRequest.productId())
+                || Objects.isNull(foodRequest.quantity())
+                || foodRequest.quantity() <= 0
+                || foodRequest.quantity() > 100
+                || !StringUtils.hasText(foodRequest.size())) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
         }
 
         String userId = SecurityContextHolder.getContext()
                 .getAuthentication()
                 .getName();
 
-        ApiResponse<FoodSnapshotResponse> response;
+        var productResponse = productClient.getProduct(foodRequest.productId());
 
-        try {
-            response = productClient.getProduct(foodRequest.productId());
-        } catch (FeignException.NotFound e) {
-            log.warn("Product not found. productId={}", foodRequest.productId());
+        if (Objects.isNull(productResponse)
+                || Objects.isNull(productResponse.getResults())) {
             throw new AppException(ErrorCode.PRODUCT_NOT_FOUND);
-        } catch (FeignException e) {
-            log.error("Product service error. productId={}, status={}",
-                    foodRequest.productId(), e.status(), e);
-            throw new AppException(ErrorCode.PRODUCT_SERVICE_ERROR);
         }
 
-        if (response == null || response.getResults() == null) {
-            log.error("Product service returned empty response. productId={}",
-                    foodRequest.productId());
-            throw new AppException(ErrorCode.PRODUCT_SERVICE_ERROR);
-        }
+        var food = productResponse.getResults();
 
-        FoodSnapshotResponse food = response.getResults();
-
-        if (!StringUtils.hasText(food.id())
-                || !StringUtils.hasText(food.name())
-                || !food.id().equals(foodRequest.productId())) {
-            log.error("Invalid product snapshot. productId={}, responseId={}, name={}",
-                    foodRequest.productId(), food.id(), food.name());
-            throw new AppException(ErrorCode.PRODUCT_SERVICE_ERROR);
-        }
-
-        if (food.size() == null || food.price() == null
+        if (Objects.isNull(food.size())
+                || Objects.isNull(food.price())
                 || food.size().isEmpty()
                 || food.size().size() != food.price().size()) {
-            log.error("Invalid product size or price data. productId={}", food.id());
-            throw new AppException(ErrorCode.PRODUCT_SERVICE_ERROR);
+            throw new AppException(ErrorCode.INVALID_SIZE);
         }
 
         String selectedSize = foodRequest.size().trim();
         int sizeIndex = food.size().indexOf(selectedSize);
 
         if (sizeIndex < 0) {
-            log.warn("Invalid product size. productId={}, requestedSize={}, availableSizes={}",
-                    food.id(), selectedSize, food.size());
             throw new AppException(ErrorCode.INVALID_SIZE);
         }
 
         BigDecimal unitPrice = food.price().get(sizeIndex);
 
-        if (unitPrice == null || unitPrice.signum() <= 0) {
-            log.error("Invalid product price. productId={}, size={}, price={}",
-                    food.id(), selectedSize, unitPrice);
-            throw new AppException(ErrorCode.PRODUCT_SERVICE_ERROR);
+        if (Objects.isNull(unitPrice) || unitPrice.signum() <= 0) {
+            throw new AppException(ErrorCode.INVALID_PRODUCT_PRICE);
         }
 
         BigDecimal totalAmount = unitPrice.multiply(
@@ -203,7 +201,7 @@ public class OrderService {
                         ? request.note().trim()
                         : null)
                 .status(OrderStatus.PENDING)
-                .paymentMethod(request.paymentMethod())
+                .paymentMethod(paymentMethod)
                 .paymentStatus(PaymentStatus.UNPAID)
                 .totalAmount(totalAmount)
                 .build();
@@ -211,7 +209,7 @@ public class OrderService {
         OrderItem orderItem = OrderItem.builder()
                 .order(order)
                 .productId(food.id())
-                .productName(food.name().trim())
+                .productName(food.name())
                 .image(food.image())
                 .size(selectedSize)
                 .unitPrice(unitPrice)
@@ -220,25 +218,24 @@ public class OrderService {
 
         order.getItems().add(orderItem);
 
-        Order saved = orderRepository.save(order);
+        Order savedOrder = orderRepository.save(order);
 
         PaymentResponse payment = null;
 
-        if (request.paymentMethod() == PaymentMethod.PAYOS) {
-            payment = createPayOSPayment(saved);
+        if (paymentMethod == PaymentMethod.PAYOS) {
+            payment = createPayOSPayment(savedOrder);
         }
 
+        notifyQuietly(savedOrder);
+
         eventPublisher.publishEvent(
-                new OrderCreatedEvent(saved.getId(), saved.getOrderCode())
+                new OrderCreatedEvent(savedOrder.getId(), savedOrder.getOrderCode())
         );
 
-        log.info("Buy now order created successfully. orderId={}, productId={}, productName={}, quantity={}, totalAmount={}",
-                saved.getId(), food.id(), food.name(),
-                foodRequest.quantity(), totalAmount);
-
-        return toResponse(saved, payment);
+        return toResponse(savedOrder, payment);
     }
 
+    // Create payment method
     private PaymentResponse createPayOSPayment(Order order) {
         try {
             CreatePaymentRequest request = CreatePaymentRequest.builder()
@@ -359,8 +356,8 @@ public class OrderService {
             ApiResponse<ProfileResponse> response = profileClient.getMyProfile();
             ProfileResponse profile = Objects.isNull(response) ? null : response.getResults();
 
-            if (!Objects.isNull(profile) && StringUtils.hasText(profile.getEmail())) {
-                notificationPublisher.publishOrderCreated(order, profile.getEmail());
+            if (!Objects.isNull(profile) && StringUtils.hasText(profile.email())) {
+                notificationPublisher.publishOrderCreated(order, profile.email());
             }
         } catch (Exception e) {
             log.warn("Could not send order notification: {}", e.getMessage());
@@ -408,10 +405,10 @@ public class OrderService {
                         item.getProductId(),
                         item.getProductName(),
                         item.getImage(),
+                        item.getSize(),
                         item.getUnitPrice(),
                         item.getQuantity(),
-                        item.getUnitPrice()
-                                .multiply(BigDecimal.valueOf(item.getQuantity()))
+                        item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()))
                 ))
                 .toList();
 

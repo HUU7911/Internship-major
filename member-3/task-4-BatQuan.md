@@ -214,7 +214,7 @@ Các chức năng cần triển khai:
 - Spring Security.
 - OpenFeign hoặc cơ chế giao tiếp nội bộ tương đương.
 - MySQL.
-- PayOS Java SDK theo phiên bản thực tế trong `pom.xml`.
+- PayOS Java SDK theo phiên bản thực tế trong `../pom.xml`.
 - Maven.
 
 ### 4.3. Cấu hình
@@ -240,7 +240,7 @@ payos:
 
 Đây là mẫu cấu hình; cần điều chỉnh tên property theo class cấu hình và phiên bản SDK đang dùng. Với Spring Boot 4, cần kiểm tra đúng cấu hình servlet và các dependency tương thích của module.
 
-Tạo file `.env` hoặc cấu hình môi trường cho máy chạy ứng dụng. Không đưa giá trị thật của `PAYOS_API_KEY` và `PAYOS_CHECKSUM_KEY` vào repository. Đảm bảo các file chứa secret được thêm vào `.gitignore`.
+Tạo file `../.env` hoặc cấu hình môi trường cho máy chạy ứng dụng. Không đưa giá trị thật của `PAYOS_API_KEY` và `PAYOS_CHECKSUM_KEY` vào repository. Đảm bảo các file chứa secret được thêm vào `.gitignore`.
 
 ### 4.4. Dữ liệu giao dịch
 
@@ -426,7 +426,7 @@ Yêu cầu bắt buộc:
 - [ ] T4-030: Kiểm thử trường hợp webhook gửi nhiều lần.
 - [ ] T4-031: Kiểm thử lỗi kết nối giữa các microservice.
 - [ ] T4-032: Cập nhật README và tài liệu API.
-- [ ] T4-033: Kiểm tra secret, cấu hình môi trường và `.gitignore`.
+- [ ] T4-033: Kiểm tra secret, cấu hình môi trường và `../.gitignore`.
 
 ## 8. Tiêu chí nghiệm thu
 

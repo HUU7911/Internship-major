@@ -2,7 +2,7 @@ spring:
   application:
     name: post-service
   mongodb:
-    uri: ${POST_DB} # mongodb://root:huumod7911@localhost:27017/post_db?authSource=admin
+    uri: ${POST_DB} # mongodb://root:<password>@localhost:27017/post_db?authSource=admin
   servlet:
     multipart:
       max-file-size: 10MB

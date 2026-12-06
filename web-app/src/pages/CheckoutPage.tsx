@@ -235,10 +235,11 @@ export default function CheckoutPage() {
                 paymentMethod: method,
             };
 
+
             const order = validBuyNow
                 ? await orderApi.buyNow({
-                    order: orderInfo,
-                    food: {
+                    ...orderInfo,
+                    foodRequest: {
                         productId: product.id,
                         size: option.size,
                         quantity,

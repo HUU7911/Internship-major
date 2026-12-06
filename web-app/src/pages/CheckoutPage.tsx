@@ -24,14 +24,11 @@ import {
 import { getErrorMessage } from '../api/client';
 import { orderApi } from '../api/services';
 import type { PaymentMethod, Product, SizeOption } from '../api/types';
-
 import EmptyState from '../components/EmptyState';
 import Receipt, { dashed, ReceiptRow } from '../components/Receipt';
-
 import { useAuth } from '../auth/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useNotify } from '../context/NotifyContext';
-
 import { formatPrice, PAYMENT_METHOD_LABEL } from '../utils/format';
 
 const PHONE_RE = /^(0|\+84)\d{9}$/;
@@ -60,11 +57,7 @@ type FieldKey = 'receiverName' | 'phone' | 'address';
 type FieldErrors = Partial<Record<FieldKey, string>>;
 
 /** Khối nhóm các trường liên quan, có tiêu đề rõ ràng. */
-function Section({
-                     title,
-                     description,
-                     children,
-                 }: {
+function Section({title, description, children,}: {
     title: string;
     description?: string;
     children: ReactNode;
@@ -107,7 +100,6 @@ export default function CheckoutPage() {
 
     // Phân biệt mua ngay và thanh toán giỏ hàng
     const isBuyNow = checkoutState?.buyNow === true;
-
     const product = checkoutState?.product;
     const option = checkoutState?.option;
     const quantity = checkoutState?.quantity ?? 1;

@@ -3,4 +3,8 @@ dist
 coverage
 .env
 .env.*
-.DS_Store
+!.env.example
+.git
+.idea
+.vscode
+*.log

@@ -1,26 +1,88 @@
+
+name: shop-meal
+
+x-backend-build: &backend-build
+  context: .
+  dockerfile: Dockerfile
+
 x-backend-environment: &backend-environment
-  EUREKA: ${EUREKA_URL:-http://discovery-service:8761/eureka/}
-  EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: ${EUREKA_URL:-http://discovery-service:8761/eureka/}
-  MYSQL_USERNAME: ${MYSQL_USERNAME:-root}
-  MYSQL_PASSWORD: ${MYSQL_PASSWORD:-123456}
+  EUREKA: http://discovery-service:8761/eureka/
+  MYSQL_USERNAME: root
+  MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-${MYSQL_PASSWORD:-123456}}
+  EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://discovery-service:8761/eureka/
   SPRING_DATA_REDIS_HOST: redis
   SPRING_DATA_REDIS_PORT: 6379
   SPRING_KAFKA_BOOTSTRAP_SERVERS: broker:9093
 
+x-backend-defaults: &backend-defaults
+  restart: unless-stopped
+  init: true
+
 services:
   # -------------------- INFRASTRUCTURE --------------------
-  broker:
-    image: apache/kafka:latest
-    container_name: broker
-    hostname: broker
-    restart: unless-stopped
+  mysql:
+    image: mysql:8.4
+    container_name: shop-mysql
+    <<: *backend-defaults
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-${MYSQL_PASSWORD:-123456}}
+      MYSQL_DATABASE: identity_db
     ports:
-      - "9092:9092"
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  mongodb:
+    image: mongo:8
+    container_name: shop-mongodb
+    <<: *backend-defaults
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-123456}
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping').ok\" --username \"$$MONGO_INITDB_ROOT_USERNAME\" --password \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin | grep -q '^1$'"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+
+  redis:
+    image: redis:8
+    container_name: shop-redis
+    <<: *backend-defaults
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  broker:
+    image: apache/kafka:4.1.1
+    container_name: shop-kafka
+    hostname: broker
+    <<: *backend-defaults
+    ports:
+      - "${KAFKA_PORT:-9092}:9092"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_LISTENERS: INTERNAL://:9093,EXTERNAL://:9092,CONTROLLER://:9094
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://broker:9093,EXTERNAL://${KAFKA_EXTERNAL_HOST:-localhost}:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://broker:9093,EXTERNAL://${KAFKA_EXTERNAL_HOST:-localhost}:${KAFKA_PORT:-9092}
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
@@ -38,18 +100,18 @@ services:
       interval: 10s
       timeout: 10s
       retries: 20
-      start_period: 20s
+      start_period: 25s
 
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:9.4.1
     container_name: shop-elasticsearch
-    restart: unless-stopped
+    <<: *backend-defaults
     environment:
       discovery.type: single-node
       xpack.security.enabled: "false"
       ES_JAVA_OPTS: "-Xms512m -Xmx512m"
     ports:
-      - "9200:9200"
+      - "${ELASTICSEARCH_PORT:-9200}:9200"
     volumes:
       - elasticsearch_data:/usr/share/elasticsearch/data
     mem_limit: 2g
@@ -60,75 +122,24 @@ services:
       retries: 30
       start_period: 40s
 
-  mysql:
-    image: mysql:8.4
-    container_name: shop-mysql
-    restart: unless-stopped
-    environment:
-      MYSQL_DATABASE: identity_db
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-123456}
-    ports:
-      - "3306:3306"
-    volumes:
-      - mysql_data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-      start_period: 30s
-
-  mongodb:
-    image: mongo:8
-    container_name: shop-mongodb
-    restart: unless-stopped
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-root}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-123456}
-    ports:
-      - "27017:27017"
-    volumes:
-      - mongodb_data:/data/db
-    healthcheck:
-      test: [ "CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping').ok\" --username \"$$MONGO_INITDB_ROOT_USERNAME\" --password \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin | grep -q '^1$'" ]
-      interval: 10s
-      timeout: 10s
-      retries: 20
-      start_period: 30s
-
-  redis:
-    image: redis:8
-    container_name: redis
-    restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 3s
-      retries: 10
-
   minio:
-    image: cgr.dev/chainguard/minio:latest
-    container_name: minio
-    restart: unless-stopped
-    ports:
-      - "9000:9000"
-      - "9001:9001"
+    image: minio/minio:latest
+    container_name: shop-minio
+    <<: *backend-defaults
+    command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-admin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-12345678}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
       - minio_data:/data
-    command: server /data --console-address ":9001"
 
-  # MinIO image does not create the application's bucket automatically.
   minio-init:
     image: minio/mc:latest
     container_name: shop-minio-init
+    restart: "no"
     depends_on:
       minio:
         condition: service_started
@@ -137,43 +148,39 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-12345678}
       MINIO_BUCKET: ${MINIO_BUCKET:-shop-meal}
     entrypoint: ["/bin/sh", "-c"]
-    command: >
+    command: >-
       until mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"; do
-        echo "Waiting for MinIO...";
-        sleep 3;
+        echo 'Waiting for MinIO...'; sleep 3;
       done;
       mc mb --ignore-existing "local/$${MINIO_BUCKET}";
-    restart: "no"
 
-  # -------------------- EUREKA DISCOVERY --------------------
+  # -------------------- SERVICE REGISTRY --------------------
   discovery-service:
+    <<: *backend-defaults
     image: shop-meal/discovery-service:local
     build:
-      context: .
-      dockerfile: Dockerfile
+      <<: *backend-build
       args:
-        SERVICE_MODULE: member-2/discovery-service
+        SERVICE_MODULE: member-1/discovery-service
         SERVICE_ARTIFACT: discovery-service
     container_name: discovery-service
-    restart: unless-stopped
     ports:
       - "8761:8761"
 
-  # -------------------- BUSINESS MICROSERVICES --------------------
+  # -------------------- MEMBER 1 --------------------
   identity-service:
+    <<: *backend-defaults
     image: shop-meal/identity-service:local
     build:
-      context: .
-      dockerfile: Dockerfile
+      <<: *backend-build
       args:
         SERVICE_MODULE: member-1/identity-service
         SERVICE_ARTIFACT: identity-service
     container_name: identity-service
-    restart: unless-stopped
     environment:
       <<: *backend-environment
       IDENTITY_URL: jdbc:mysql://mysql:3306/identity_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-      SIGNER_KEY: ${SIGNER_KEY:-change-this-development-jwt-key-before-deploying-1234567890}
+      SIGNER_KEY: ${SIGNER_KEY:-change-this-development-jwt-signing-key-before-production-123456789}
       VALID_DURATION: ${VALID_DURATION:-3600}
       REFRESHABLE_DURATION: ${REFRESHABLE_DURATION:-604800}
       CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
@@ -190,15 +197,14 @@ services:
         condition: service_started
 
   profile-service:
+    <<: *backend-defaults
     image: shop-meal/profile-service:local
     build:
-      context: .
-      dockerfile: Dockerfile
+      <<: *backend-build
       args:
         SERVICE_MODULE: member-1/profile-service
         SERVICE_ARTIFACT: profile-service
     container_name: profile-service
-    restart: unless-stopped
     environment:
       <<: *backend-environment
       PROFILE_URL: jdbc:mysql://mysql:3306/profile_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
@@ -208,16 +214,38 @@ services:
       discovery-service:
         condition: service_started
 
+  api-gateway:
+    <<: *backend-defaults
+    image: shop-meal/api-gateway:local
+    build:
+      <<: *backend-build
+      args:
+        SERVICE_MODULE: member-1/api-gateway
+        SERVICE_ARTIFACT: api-gateway
+    container_name: api-gateway
+    environment:
+      <<: *backend-environment
+      IDENTITY_INTERNAL_URL: http://identity-service:8080
+    ports:
+      - "8888:8888"
+    depends_on:
+      redis:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      identity-service:
+        condition: service_started
+
+  # -------------------- MEMBER 2 --------------------
   notification-service:
+    <<: *backend-defaults
     image: shop-meal/notification-service:local
     build:
-      context: .
-      dockerfile: Dockerfile
+      <<: *backend-build
       args:
         SERVICE_MODULE: member-2/notification-service
         SERVICE_ARTIFACT: notification-service
     container_name: notification-service
-    restart: unless-stopped
     environment:
       <<: *backend-environment
       SPRING_APPLICATION_NAME: notification-service
@@ -232,34 +260,35 @@ services:
         condition: service_started
 
   post-service:
+    <<: *backend-defaults
     image: shop-meal/post-service:local
     build:
-      context: .
-      dockerfile: Dockerfile
+      <<: *backend-build
       args:
         SERVICE_MODULE: member-2/post-service
         SERVICE_ARTIFACT: post-service
     container_name: post-service
-    restart: unless-stopped
     environment:
       <<: *backend-environment
       POST_DB: mongodb://${MONGO_ROOT_USERNAME:-root}:${MONGO_ROOT_PASSWORD:-123456}@mongodb:27017/post_db?authSource=admin
+    volumes:
+      - ./data-source/post:/app/data-source/post:ro
     depends_on:
       mongodb:
         condition: service_healthy
       discovery-service:
         condition: service_started
 
+  # -------------------- MEMBER 3 --------------------
   file-service:
+    <<: *backend-defaults
     image: shop-meal/file-service:local
     build:
-      context: .
-      dockerfile: Dockerfile
+      <<: *backend-build
       args:
         SERVICE_MODULE: member-3/file-service
         SERVICE_ARTIFACT: file-service
     container_name: file-service
-    restart: unless-stopped
     environment:
       <<: *backend-environment
       FILE_URL: mongodb://${MONGO_ROOT_USERNAME:-root}:${MONGO_ROOT_PASSWORD:-123456}@mongodb:27017/file_db?authSource=admin
@@ -277,15 +306,14 @@ services:
         condition: service_started
 
   product-service:
+    <<: *backend-defaults
     image: shop-meal/product-service:local
     build:
-      context: .
-      dockerfile: Dockerfile
+      <<: *backend-build
       args:
         SERVICE_MODULE: member-3/product-service
         SERVICE_ARTIFACT: product-service
     container_name: product-service
-    restart: unless-stopped
     environment:
       <<: *backend-environment
       PRODUCT_URL: jdbc:mysql://mysql:3306/food_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
@@ -298,23 +326,20 @@ services:
         condition: service_started
 
   search-service:
+    <<: *backend-defaults
     image: shop-meal/search-service:local
     build:
-      context: .
-      dockerfile: Dockerfile
+      <<: *backend-build
       args:
-        SERVICE_MODULE: member-5/search-service
+        SERVICE_MODULE: member-3/search-service
         SERVICE_ARTIFACT: search-service
     container_name: search-service
-    restart: unless-stopped
     environment:
       <<: *backend-environment
-      USERNAME: elastic
-      PASSWORD: ${ELASTIC_PASSWORD:-123456}
-      SSL: /etc/ssl/certs/ca-certificates.crt
+      PASSWORD: ""
       SPRING_ELASTICSEARCH_URIS: http://elasticsearch:9200
-      SPRING_ELASTICSEARCH_USERNAME: elastic
-      SPRING_ELASTICSEARCH_PASSWORD: ${ELASTIC_PASSWORD:-123456}
+      SPRING_ELASTICSEARCH_USERNAME: ""
+      SPRING_ELASTICSEARCH_PASSWORD: ""
     depends_on:
       elasticsearch:
         condition: service_healthy
@@ -325,16 +350,16 @@ services:
       discovery-service:
         condition: service_started
 
+  # -------------------- MEMBER 4 --------------------
   cart-service:
+    <<: *backend-defaults
     image: shop-meal/cart-service:local
     build:
-      context: .
-      dockerfile: Dockerfile
+      <<: *backend-build
       args:
         SERVICE_MODULE: member-4/cart-service
         SERVICE_ARTIFACT: cart-service
     container_name: cart-service
-    restart: unless-stopped
     environment:
       <<: *backend-environment
       CART_URL: jdbc:mysql://mysql:3306/cart_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
@@ -345,20 +370,19 @@ services:
         condition: service_started
 
   order-service:
+    <<: *backend-defaults
     image: shop-meal/order-service:local
     build:
-      context: .
-      dockerfile: Dockerfile
+      <<: *backend-build
       args:
         SERVICE_MODULE: member-4/order-service
         SERVICE_ARTIFACT: order-service
     container_name: order-service
-    restart: unless-stopped
-    ports:
-      - "8099:8099"
     environment:
       <<: *backend-environment
       ORDER_URL: jdbc:mysql://mysql:3306/order_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    ports:
+      - "8099:8099"
     depends_on:
       mysql:
         condition: service_healthy
@@ -368,15 +392,14 @@ services:
         condition: service_started
 
   payment-service:
+    <<: *backend-defaults
     image: shop-meal/payment-service:local
     build:
-      context: .
-      dockerfile: Dockerfile
+      <<: *backend-build
       args:
-        SERVICE_MODULE: member-5/payment-service
+        SERVICE_MODULE: member-4/payment-service
         SERVICE_ARTIFACT: payment-service
     container_name: payment-service
-    restart: unless-stopped
     environment:
       <<: *backend-environment
       PAYMENT_URL: jdbc:mysql://mysql:3306/payment_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
@@ -391,28 +414,7 @@ services:
       discovery-service:
         condition: service_started
 
-  # -------------------- EDGE / FRONTEND --------------------
-  api-gateway:
-    image: shop-meal/api-gateway:local
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_MODULE: member-1/api-gateway
-        SERVICE_ARTIFACT: api-gateway
-    container_name: api-gateway
-    restart: unless-stopped
-    ports:
-      - "8888:8888"
-    environment:
-      <<: *backend-environment
-      IDENTITY_INTERNAL_URL: http://identity-service:8080
-    depends_on:
-      redis:
-        condition: service_healthy
-      discovery-service:
-        condition: service_started
-
+  # -------------------- FRONTEND --------------------
   web-app:
     image: shop-meal/web-app:local
     build:
@@ -434,9 +436,9 @@ services:
         condition: service_started
 
 volumes:
-  kafka_data:
-  elasticsearch_data:
   mysql_data:
   mongodb_data:
   redis_data:
+  kafka_data:
+  elasticsearch_data:
   minio_data:

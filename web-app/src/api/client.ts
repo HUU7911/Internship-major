@@ -2,7 +2,8 @@ import axios, { AxiosError, AxiosRequestConfig } from 'axios';
 import type { ApiResponse } from './types';
 import { getRateLimitInfo } from './rateLimit';
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8888/api/v1';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8888/api/v1';
+export { API_BASE_URL };
 
 const TOKEN_KEY = 'shopmeal.token';
 

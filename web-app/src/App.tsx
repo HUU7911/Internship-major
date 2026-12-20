@@ -17,6 +17,7 @@ const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'));
 const AdminPosts = lazy(() => import('./pages/admin/AdminPosts'));
 const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 
 // Lazy load Auth pages
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
@@ -38,106 +39,111 @@ const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 
 function RouteFallback() {
-    return (
-        <div
-            role="status"
-            aria-live="polite"
-            style={{
-                minHeight: '50vh',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#176b50',
-                fontSize: 15,
-            }}
-        >
-            Đang tải trang...
-        </div>
-    );
+	return (
+		<div
+			role="status"
+			aria-live="polite"
+			style={{
+				minHeight: '50vh',
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
+				color: '#176b50',
+				fontSize: 15,
+			}}
+		>
+			Đang tải trang...
+		</div>
+	);
 }
 
 export default function App() {
-    return (
-        <Suspense fallback={<RouteFallback />}>
-            <Routes>
-                {/* Authentication */}
-                <Route element={<AuthLayout />}>
-                    <Route path="login" element={<LoginPage />} />
-                    <Route path="register" element={<RegisterPage />} />
-                    <Route path="forgot-password" element={<ForgotPasswordPage />} />
-                    <Route path="authenticate" element={<GoogleCallbackPage />} />
-                </Route>
+	return (
+		<Suspense fallback={<RouteFallback />}>
+			<Routes>
+				{/* Authentication */}
+				<Route element={<AuthLayout />}>
+					<Route path="login" element={<LoginPage />} />
+					<Route path="register" element={<RegisterPage />} />
+					<Route path="forgot-password" element={<ForgotPasswordPage />} />
+					<Route path="authenticate" element={<GoogleCallbackPage />} />
+				</Route>
 
-                {/* Cart */}
-                <Route element={<CartLayout />}>
-                    <Route path="cart" element={<CartPage />} />
+				{/* Cart */}
+				<Route element={<CartLayout />}>
+					<Route path="cart" element={<CartPage />} />
 
-                    <Route element={<RequireAuth />}>
-                        <Route path="checkout" element={<CheckoutPage />} />
-                    </Route>
-                </Route>
+					<Route element={<RequireAuth />}>
+						<Route path="checkout" element={<CheckoutPage />} />
+					</Route>
+				</Route>
 
-                {/* Main application */}
-                <Route element={<AppLayout />}>
-                    <Route index element={<MenuPage />} />
-                    <Route path="product/:id" element={<ProductDetailPage />} />
+				{/* Main application */}
+				<Route element={<AppLayout />}>
+					<Route index element={<MenuPage />} />
+					<Route path="product/:id" element={<ProductDetailPage />} />
 
-                    <Route
-                        path="payment/success"
-                        element={<PaymentResultPage success />}
-                    />
-                    <Route
-                        path="payment/cancel"
-                        element={<PaymentResultPage success={false} />}
-                    />
+					<Route
+						path="payment/success"
+						element={<PaymentResultPage success />}
+					/>
+					<Route
+						path="payment/cancel"
+						element={<PaymentResultPage success={false} />}
+					/>
 
-                    <Route path="*" element={<NotFoundPage />} />
-                </Route>
+					<Route path="*" element={<NotFoundPage />} />
+				</Route>
 
-                {/* Customer account */}
-                <Route element={<RequireAuth />}>
-                    <Route element={<AccountLayout />}>
-                        <Route path="profile" element={<ProfilePage />} />
-                        <Route path="orders" element={<OrdersPage />} />
-                        <Route path="orders/:id" element={<OrderDetailPage />} />
-                        <Route path="my-posts" element={<MyPostsPage />} />
-                    </Route>
+				{/* Customer account */}
+				<Route element={<RequireAuth />}>
+					<Route element={<AccountLayout />}>
+						<Route path="profile" element={<ProfilePage />} />
+						<Route path="orders" element={<OrdersPage />} />
+						<Route path="orders/:id" element={<OrderDetailPage />} />
+						<Route path="my-posts" element={<MyPostsPage />} />
+					</Route>
 
-                    {/* Đặt hàng ngay */}
-                    <Route path="order" element={<OrderPage />} />
-                </Route>
+					{/* Đặt hàng ngay */}
+					<Route path="order" element={<OrderPage />} />
+				</Route>
 
-                {/* Staff administration */}
-                <Route element={<RequireStaff />}>
-                    <Route path="admin" element={<AdminLayout />}>
-                        <Route
-                            index
-                            element={<Navigate to="orders" replace />}
-                        />
+				{/* Staff administration */}
+				<Route element={<RequireStaff />}>
+					<Route path="admin" element={<AdminLayout />}>
+						<Route
+							index
+							element={<Navigate to="dashboard" replace />}
+						/>
 
-                        <Route path="orders" element={<AdminOrders />} />
-                        <Route path="products" element={<AdminProducts />} />
-                        <Route path="categories" element={<AdminCategories />} />
-                        <Route path="banners" element={<AdminBanners />} />
+						<Route
+							path="dashboard"
+							element={<AdminDashboard />}
+						/>
 
-                        <Route element={<RequireAdmin />}>
-                            <Route path="posts" element={<AdminPosts />} />
-                            <Route path="users" element={<AdminUsers />} />
-                        </Route>
+						<Route path="orders" element={<AdminOrders />} />
+						<Route path="products" element={<AdminProducts />} />
+						<Route path="categories" element={<AdminCategories />} />
+						<Route path="banners" element={<AdminBanners />} />
 
-                        <Route
-                            path="*"
-                            element={<Navigate to="/admin/orders" replace />}
-                        />
-                    </Route>
-                </Route>
+						<Route element={<RequireAdmin />}>
+							<Route path="posts" element={<AdminPosts />} />
+							<Route path="users" element={<AdminUsers />} />
+						</Route>
 
-                {/* Legacy route */}
-                <Route
-                    path="/posts/create"
-                    element={<Navigate to="/admin/posts" replace />}
-                />
-            </Routes>
-        </Suspense>
-    );
+						<Route
+							path="*"
+							element={<Navigate to="/admin/dashboard" replace />}
+						/>
+					</Route>
+				</Route>
+
+				{/* Legacy route */}
+				<Route
+					path="/posts/create"
+					element={<Navigate to="/admin/posts" replace />}
+				/>
+			</Routes>
+		</Suspense>
+	);
 }

@@ -1,7 +1,6 @@
 import type { Socket } from 'socket.io-client';
 
-const SOCKET_URL =
-    import.meta.env.VITE_SOCKET_URL ?? 'http://localhost:8099';
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL ?? 'http://localhost:8099';
 
 let socket: Socket | null = null;
 let socketPromise: Promise<Socket> | null = null;

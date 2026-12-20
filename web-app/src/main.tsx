@@ -7,6 +7,7 @@ import { AuthProvider } from './auth/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { NotifyProvider } from './context/NotifyContext';
 import { theme } from './theme';
+import './styles/christmas-theme.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

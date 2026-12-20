@@ -1,585 +1,1256 @@
-import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
+
+import {
+  AppBar,
+  Avatar,
+  Badge,
+  Box,
+  Button,
+  Container,
+  Divider,
+  IconButton,
+  InputAdornment,
+  ListItemIcon,
+  Menu,
+  MenuItem,
+  TextField,
+  Toolbar,
+  Typography,
+} from '@mui/material';
+
+import SearchIcon from '@mui/icons-material/Search';
+import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import LogoutIcon from '@mui/icons-material/Logout';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import ClearIcon from '@mui/icons-material/Clear';
-import EmojiFoodBeverageIcon from '@mui/icons-material/EmojiFoodBeverage';
+import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
 import LocalCafeIcon from '@mui/icons-material/LocalCafe';
-import LogoutIcon from '@mui/icons-material/Logout';
-import PersonIcon from '@mui/icons-material/Person';
 import RamenDiningIcon from '@mui/icons-material/RamenDining';
-import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import RiceBowlIcon from '@mui/icons-material/RiceBowl';
-import SearchIcon from '@mui/icons-material/Search';
-import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
+import EmojiFoodBeverageIcon from '@mui/icons-material/EmojiFoodBeverage';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import ClearIcon from '@mui/icons-material/Clear';
+
 import {
-	AppBar,
-	Avatar,
-	Badge,
-	Box,
-	Button,
-	ButtonBase,
-	Container,
-	Divider,
-	IconButton,
-	InputAdornment,
-	ListItemIcon,
-	Menu,
-	MenuItem,
-	Paper,
-	TextField,
-	Toolbar,
-	Typography,
-	useMediaQuery,
-} from '@mui/material';
-import { ElementType, FormEvent, lazy, Suspense, useEffect, useState } from 'react';
-import { Link as RouterLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+  FormEvent,
+  ElementType,
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+} from 'react';
+
+import {
+  Link as RouterLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
+
 import { bannerApi, productApi } from '../api/services';
 import type { Banner } from '../api/types';
+
 import { useAuth } from '../auth/AuthContext';
 import { useCart } from '../context/CartContext';
 import { categoryLabel } from '../utils/format';
+
 import AuthImage from './AuthImage';
 import Footer from './Footer';
 import LazyOnVisible from './LazyOnVisible';
 import PromoMarquee from './PromoMarquee';
 
-// Danh sách bài viết nằm cuối trang chủ: tách chunk riêng và chỉ tải khi cuộn gần tới
 const PostLayout = lazy(() => import('./PostLayout'));
 
-const CARD_SHADOW = '0 1px 2px rgba(20,60,45,.06), 0 8px 24px rgba(20,60,45,.12)';
+// ==========================================
+// MERRYBITE THEME
+// ==========================================
 
-const CATEGORY_ICON: Record<string, ElementType> = {
-	CAFE: LocalCafeIcon,
-	NOODLE: RamenDiningIcon,
-	RICE: RiceBowlIcon,
-	MILK_TEA: EmojiFoodBeverageIcon,
+const COLORS = {
+  red: '#650f13',
+  redLight: '#8d2023',
+  redDark: '#350d0e',
+
+  gold: '#d6b36b',
+  goldLight: '#f1d99c',
+
+  cream: '#f7eedb',
+  white: '#fffaf0',
+
+  text: '#321b15',
+  muted: '#806b54',
+
+  border: '#c6a45d',
 };
 
-const DEFAULT_CATEGORIES = ['CAFE', 'NOODLE', 'RICE', 'MILK_TEA'];
+const CATEGORY_ICON: Record<string, ElementType> = {
+  CAFE: LocalCafeIcon,
+  NOODLE: RamenDiningIcon,
+  RICE: RiceBowlIcon,
+  MILK_TEA: EmojiFoodBeverageIcon,
+};
+
+const DEFAULT_CATEGORIES = [
+  'CAFE',
+  'NOODLE',
+  'RICE',
+  'MILK_TEA',
+];
+
+// ==========================================
+// SEARCH BOX
+// ==========================================
 
 function SearchBox() {
-	const navigate = useNavigate();
-	const [params] = useSearchParams();
-	const urlQ = params.get('q') ?? '';
-	const [q, setQ] = useState(urlQ);
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
 
-	useEffect(() => setQ(urlQ), [urlQ]);
+  const urlQ = params.get('q') ?? '';
 
-	const submit = (e: FormEvent) => {
-		e.preventDefault();
-		navigate(q.trim() ? `/?q=${encodeURIComponent(q.trim())}` : '/');
-	};
+  const [q, setQ] = useState(urlQ);
 
-	return (
-		<Box component="form" onSubmit={submit} sx={{ width: '100%' }}>
-			<TextField
-				fullWidth
-				value={q}
-				onChange={(e) => setQ(e.target.value)}
-				placeholder="Tìm phở, bún, trà sữa…"
-				inputProps={{ 'aria-label': 'Tìm món ăn' }}
-				slotProps={{
-					input: {
-						startAdornment: (
-							<InputAdornment position="start">
-								<SearchIcon fontSize="small" />
-							</InputAdornment>
-						),
-						endAdornment: q ? (
-							<InputAdornment position="end">
-								<IconButton
-									size="small"
-									aria-label="Xoá từ khoá"
-									onClick={() => {
-										setQ('');
-										navigate('/');
-									}}
-								>
-									<ClearIcon fontSize="small" />
-								</IconButton>
-							</InputAdornment>
-						) : null,
-						sx: {
-							height: 44,
-							borderRadius: 6,
-							bgcolor: 'action.hover',
-							transition: 'background-color .2s, box-shadow .2s',
-							'& fieldset': { borderColor: 'transparent' },
-							'&:hover fieldset': { borderColor: 'divider' },
-							'&.Mui-focused': {
-								bgcolor: 'background.paper',
-								boxShadow: (t) => `0 0 0 3px ${t.palette.primary.main}22`,
-							},
-							'&.Mui-focused fieldset': { borderColor: 'primary.main' },
-						},
-					},
-				}}
-			/>
-		</Box>
-	);
+  useEffect(() => {
+    setQ(urlQ);
+  }, [urlQ]);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+
+    const value = q.trim();
+
+    navigate(
+      value
+        ? `/?q=${encodeURIComponent(value)}`
+        : '/'
+    );
+  };
+
+  return (
+    <Box
+      component="form"
+      onSubmit={submit}
+      sx={{ width: '100%' }}
+    >
+      <TextField
+        fullWidth
+        size="small"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Tìm món ăn yêu thích..."
+        inputProps={{
+          'aria-label': 'Tìm kiếm món ăn',
+        }}
+        InputProps={{
+          startAdornment: (
+            <InputAdornment position="start">
+              <SearchIcon
+                sx={{
+                  color: COLORS.gold,
+                  fontSize: 19,
+                }}
+              />
+            </InputAdornment>
+          ),
+
+          endAdornment: q ? (
+            <InputAdornment position="end">
+              <IconButton
+                size="small"
+                onClick={() => {
+                  setQ('');
+                  navigate('/');
+                }}
+              >
+                <ClearIcon fontSize="small" />
+              </IconButton>
+            </InputAdornment>
+          ) : null,
+        }}
+        sx={{
+          '& .MuiOutlinedInput-root': {
+            height: 36,
+            borderRadius: '7px',
+            color: COLORS.cream,
+            background: 'rgba(255,255,255,.06)',
+
+            '& fieldset': {
+              borderColor: COLORS.gold,
+            },
+
+            '&:hover fieldset': {
+              borderColor: COLORS.goldLight,
+            },
+
+            '&.Mui-focused fieldset': {
+              borderColor: COLORS.goldLight,
+            },
+          },
+
+          '& input': {
+            fontSize: 12,
+            py: 1,
+          },
+
+          '& input::placeholder': {
+            color: '#d8c6a5',
+            opacity: 1,
+          },
+        }}
+      />
+    </Box>
+  );
 }
+
+// ==========================================
+// CATEGORY SIDEBAR
+// ==========================================
 
 function CategorySidebar() {
-	const navigate = useNavigate();
-	const [params] = useSearchParams();
-	const active = params.get('category') ?? '';
-	const [names, setNames] = useState<string[]>(DEFAULT_CATEGORIES);
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
 
-	useEffect(() => {
-		let live = true;
-		productApi
-			.categories()
-			.then((list) => live && list.length > 0 && setNames(list.map((c) => c.name)))
-			.catch(() => undefined);
-		return () => {
-			live = false;
-		};
-	}, []);
+  const active = params.get('category') ?? '';
 
-	return (
-		<Paper
-			variant="outlined"
-			component="nav"
-			aria-label="Danh mục món ăn"
-			sx={{
-				display: { xs: 'none', md: 'flex' },
-				flexDirection: 'column',
-				justifyContent: 'flex-start',
-				borderRadius: 2,
-				boxShadow: CARD_SHADOW,
-				py: 1,
-				px: 0.5,
-				overflowY: 'auto',
-				maxHeight: 320,
-			}}
-		>
-			{names.map((name) => {
-				const Icon = CATEGORY_ICON[name] ?? FastfoodIcon;
-				const selected = active === name;
-				return (
-					<ButtonBase
-						key={name}
-						onClick={() => navigate(selected ? '/' : `/?category=${encodeURIComponent(name)}`)}
-						sx={{
-							display: 'flex',
-							alignItems: 'center',
-							gap: 1.5,
-							width: '100%',
-							px: 1.5,
-							py: 1.1,
-							borderRadius: 2.5,
-							justifyContent: 'flex-start',
-							textAlign: 'left',
-							color: selected ? 'primary.main' : 'text.primary',
-							bgcolor: selected ? 'action.selected' : 'transparent',
-							'&:hover': { bgcolor: 'action.hover', color: 'primary.main' },
-						}}
-					>
-						<Icon fontSize="small" color="primary" />
-						<Typography variant="body2" fontWeight={selected ? 700 : 500} sx={{ flexGrow: 1 }}>
-							{categoryLabel(name)}
-						</Typography>
-						<ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} />
-					</ButtonBase>
-				);
-			})}
-		</Paper>
-	);
+  const [names, setNames] = useState<string[]>(
+    DEFAULT_CATEGORIES
+  );
+
+  useEffect(() => {
+    let live = true;
+
+    productApi
+      .categories()
+      .then((list) => {
+        if (live && list.length > 0) {
+          setNames(list.map((item) => item.name));
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  return (
+    <Box
+      sx={{
+        display: {
+          xs: 'none',
+          md: 'flex',
+        },
+
+        flexDirection: 'column',
+        gap: 1,
+
+        bgcolor: COLORS.cream,
+        border: `1px solid ${COLORS.gold}`,
+        borderRadius: 2,
+        p: 2,
+      }}
+    >
+      <Typography
+        sx={{
+          color: COLORS.red,
+          fontWeight: 800,
+          fontSize: 12,
+          letterSpacing: 1,
+          mb: 1,
+        }}
+      >
+        THỰC ĐƠN
+      </Typography>
+
+      <Divider
+        sx={{
+          borderColor: COLORS.gold,
+          mb: 1,
+        }}
+      />
+
+      {names.map((name) => {
+        const Icon = CATEGORY_ICON[name] ?? FastfoodIcon;
+
+        const selected = active === name;
+
+        return (
+          <Box
+            key={name}
+            component="button"
+            onClick={() =>
+              navigate(
+                selected
+                  ? '/'
+                  : `/?category=${encodeURIComponent(name)}`
+              )
+            }
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1.5,
+
+              width: '100%',
+              p: 1.2,
+
+              border: 0,
+              borderRadius: 1,
+
+              cursor: 'pointer',
+              textAlign: 'left',
+
+              color: selected
+                ? COLORS.red
+                : COLORS.text,
+
+              bgcolor: selected
+                ? 'rgba(169,35,45,.1)'
+                : 'transparent',
+
+              '&:hover': {
+                bgcolor: 'rgba(169,35,45,.08)',
+              },
+            }}
+          >
+            <Icon
+              sx={{
+                color: COLORS.red,
+                fontSize: 20,
+              }}
+            />
+
+            <Typography
+              sx={{
+                flex: 1,
+                fontSize: 13,
+                fontWeight: selected ? 700 : 500,
+              }}
+            >
+              {categoryLabel(name)}
+            </Typography>
+
+            <ChevronRightIcon
+              sx={{
+                color: COLORS.gold,
+                fontSize: 18,
+              }}
+            />
+          </Box>
+        );
+      })}
+    </Box>
+  );
 }
 
-const slideHeight = { xs: 170, sm: 240, md: 320 };
+// ==========================================
+// PROMO SLIDER
+// ==========================================
 
 function PromoSlider() {
-	const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-	const [banners, setBanners] = useState<Banner[]>([]);
-	const [index, setIndex] = useState(0);
-	const [paused, setPaused] = useState(false);
-	const total = banners.length;
+  const [banners, setBanners] = useState<Banner[]>([]);
+  const [index, setIndex] = useState(0);
 
-	useEffect(() => {
-		let live = true;
+  useEffect(() => {
+    let live = true;
 
-		bannerApi
-			.list()
-			.then((list) => {
-				if (!live) return;
-				setBanners(list);
-				setIndex(0);
-			})
-			.catch((error) => {
-				console.error('Không thể tải banner:', error);
-				if (live) setBanners([]);
-			});
+    bannerApi
+      .list()
+      .then((list) => {
+        if (live) {
+          setBanners(list);
+          setIndex(0);
+        }
+      })
+      .catch((error) => {
+        console.error('Cannot load banners:', error);
+      });
 
-		return () => {
-			live = false;
-		};
-	}, []);
+    return () => {
+      live = false;
+    };
+  }, []);
 
-	useEffect(() => {
-		if (paused || reduceMotion || total < 2) return;
+  useEffect(() => {
+    if (banners.length < 2) return;
 
-		const id = window.setInterval(() => {
-			setIndex((current) => (current + 1) % total);
-		}, 5000);
+    const timer = window.setInterval(() => {
+      setIndex((current) => (
+        current + 1
+      ) % banners.length);
+    }, 5000);
 
-		return () => window.clearInterval(id);
-	}, [paused, reduceMotion, total]);
+    return () => window.clearInterval(timer);
+  }, [banners.length]);
 
-	const prev = () => {
-		setIndex((current) => (current - 1 + total) % total);
-	};
+  const next = () => {
+    setIndex((current) => (
+      current + 1
+    ) % banners.length);
+  };
 
-	const next = () => {
-		setIndex((current) => (current + 1) % total);
-	};
+  const prev = () => {
+    setIndex((current) => (
+      current - 1 + banners.length
+    ) % banners.length);
+  };
 
-	const arrowSx = {
-		position: 'absolute',
-		top: '50%',
-		transform: 'translateY(-50%)',
-		bgcolor: 'rgba(255,255,255,.85)',
-		'&:hover': { bgcolor: '#fff' },
-		display: { xs: 'none', sm: 'flex' },
-		zIndex: 2,
-	} as const;
+  return (
+    <Box
+      sx={{
+        position: 'relative',
+        height: {
+          xs: 180,
+          sm: 260,
+          md: 350,
+        },
 
-	return (
-		<Paper
-			variant="outlined"
-			role="region"
-			aria-roledescription="carousel"
-			aria-label="Banner"
-			onMouseEnter={() => setPaused(true)}
-			onMouseLeave={() => setPaused(false)}
-			sx={{
-				position: 'relative',
-				overflow: 'hidden',
-				borderRadius: 2,
-				height: slideHeight,
-				boxShadow: CARD_SHADOW,
-			}}
-		>
-			<Box
-				sx={{
-					display: 'flex',
-					height: '100%',
-					transform: `translateX(-${index * 100}%)`,
-					transition: reduceMotion
-						? 'none'
-						: 'transform .6s cubic-bezier(.4,0,.2,1)',
-				}}
-			>
-				{banners.map((banner, i) => (
-					<Box
-						key={banner.id}
-						aria-hidden={i !== index}
-						sx={{
-							flex: '0 0 100%',
-							height: '100%',
-							minWidth: 0,
-						}}
-					>
-						{i === index && (
-							<AuthImage
-								src={banner.url}
-								alt={`Banner ${i + 1}`}
-								priority={i === 0}
-								width="100%"
-								height="100%"
-								sx={{
-									objectFit: 'cover',
-								}}
-							/>
-						)}
-					</Box>
-				))}
-			</Box>
+        border: `2px solid ${COLORS.gold}`,
+        borderRadius: 2,
+        overflow: 'hidden',
 
-			{total > 1 && (
-				<>
-					<IconButton
-						size="small"
-						aria-label="Slide trước"
-						onClick={prev}
-						sx={{ ...arrowSx, left: 12 }}
-					>
-						<ChevronLeftIcon />
-					</IconButton>
+        background: COLORS.redDark,
+      }}
+    >
+      {banners.length > 0 ? (
+        <>
+          {banners.map((banner, i) => (
+            <Box
+              key={banner.id}
+              sx={{
+                position: 'absolute',
+                inset: 0,
 
-					<IconButton
-						size="small"
-						aria-label="Slide sau"
-						onClick={next}
-						sx={{ ...arrowSx, right: 12 }}
-					>
-						<ChevronRightIcon />
-					</IconButton>
+                opacity: i === index ? 1 : 0,
 
-					<Box
-						sx={{
-							display: 'flex',
-							position: 'absolute',
-							bottom: 10,
-							left: 0,
-							right: 0,
-							justifyContent: 'center',
-							gap: 1,
-						}}
-					>
-						{banners.map((banner, i) => (
-							<Box
-								key={banner.id}
-								component="button"
-								type="button"
-								aria-label={`Chuyển tới slide ${i + 1}`}
-								aria-current={i === index}
-								onClick={() => setIndex(i)}
-								sx={{
-									p: 0,
-									border: 0,
-									cursor: 'pointer',
-									height: 8,
-									width: i === index ? 26 : 8,
-									borderRadius: 4,
-									bgcolor: i === index
-										? '#fff'
-										: 'rgba(255,255,255,.5)',
-									transition: 'width .3s, background-color .3s',
-								}}
-							/>
-						))}
-					</Box>
-				</>
-			)}
-		</Paper>
-	);
+                transition: 'opacity .7s ease',
+
+                pointerEvents:
+                  i === index ? 'auto' : 'none',
+              }}
+            >
+              {i === index && (
+                <AuthImage
+                  src={banner.url}
+                  alt={`Banner ${i + 1}`}
+                  priority={i === 0}
+                  width="100%"
+                  height="100%"
+                  sx={{
+                    objectFit: 'cover',
+                  }}
+                />
+              )}
+            </Box>
+          ))}
+
+          {banners.length > 1 && (
+            <>
+              <IconButton
+                onClick={prev}
+                aria-label="Banner trước"
+                sx={{
+                  position: 'absolute',
+                  left: 10,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+
+                  color: COLORS.red,
+                  bgcolor: COLORS.cream,
+
+                  '&:hover': {
+                    bgcolor: COLORS.goldLight,
+                  },
+                }}
+              >
+                ‹
+              </IconButton>
+
+              <IconButton
+                onClick={next}
+                aria-label="Banner tiếp theo"
+                sx={{
+                  position: 'absolute',
+                  right: 10,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+
+                  color: COLORS.red,
+                  bgcolor: COLORS.cream,
+
+                  '&:hover': {
+                    bgcolor: COLORS.goldLight,
+                  },
+                }}
+              >
+                ›
+              </IconButton>
+
+              <Box
+                sx={{
+                  position: 'absolute',
+                  bottom: 12,
+                  left: 0,
+                  right: 0,
+
+                  display: 'flex',
+                  justifyContent: 'center',
+                  gap: 1,
+                }}
+              >
+                {banners.map((banner, i) => (
+                  <Box
+                    key={banner.id}
+                    component="button"
+                    aria-label={`Slide ${i + 1}`}
+                    onClick={() => setIndex(i)}
+                    sx={{
+                      width: i === index ? 24 : 8,
+                      height: 8,
+
+                      border: 0,
+                      borderRadius: 5,
+
+                      cursor: 'pointer',
+
+                      bgcolor: i === index
+                        ? COLORS.gold
+                        : COLORS.cream,
+                    }}
+                  />
+                ))}
+              </Box>
+            </>
+          )}
+        </>
+      ) : (
+        <Box
+          sx={{
+            height: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+
+            background:
+              'linear-gradient(135deg,#650f13,#350d0e)',
+
+            color: COLORS.gold,
+          }}
+        >
+          <Typography
+            sx={{
+              fontFamily: 'Georgia, serif',
+              fontSize: {
+                xs: 22,
+                md: 32,
+              },
+              fontStyle: 'italic',
+            }}
+          >
+            Merry Christmas
+          </Typography>
+        </Box>
+      )}
+    </Box>
+  );
 }
 
-/* Khu vực đầu trang chủ: [Sidebar danh mục | Slide banner] */
-function HomeHero() {
-	return (
-		<Container maxWidth="lg" sx={{ pt: { xs: 2, md: 3 } }}>
-			<Box
-				sx={{
-					display: 'grid',
-					gridTemplateColumns: { xs: '1fr', md: '240px minmax(0, 1fr)' },
-					gap: 2,
-					alignItems: 'stretch',
-				}}
-			>
-				<CategorySidebar />
-				<Box sx={{ minWidth: 0 }}>
-					<PromoSlider />
-				</Box>
-			</Box>
-		</Container>
-	);
+// ==========================================
+// CHRISTMAS HERO
+// ==========================================
+
+function ChristmasHero() {
+  return (
+    <>
+      <Box
+        sx={{
+          minHeight: {
+            xs: 400,
+            md: 310,
+          },
+
+          display: 'flex',
+          alignItems: 'center',
+
+          backgroundImage: `
+            linear-gradient(
+              90deg,
+              rgba(55,5,8,.96) 0%,
+              rgba(75,8,10,.88) 48%,
+              rgba(75,8,10,.1) 100%
+            ),
+            url('/christmas-hero.webp')
+          `,
+
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+
+          borderBottom: `2px solid ${COLORS.gold}`,
+        }}
+      >
+        <Container maxWidth="lg">
+          <Box
+            sx={{
+              maxWidth: 550,
+              py: 5,
+            }}
+          >
+            <Typography
+              sx={{
+                color: COLORS.gold,
+                fontSize: {
+                  xs: 11,
+                  md: 13,
+                },
+                fontWeight: 800,
+                letterSpacing: 2,
+                mb: 2,
+              }}
+            >
+              ✨ MERRYBITE CHRISTMAS COLLECTION ✨
+            </Typography>
+
+            <Typography
+              component="h1"
+              sx={{
+                fontFamily: 'Georgia, serif',
+                fontSize: {
+                  xs: 29,
+                  sm: 38,
+                  md: 46,
+                },
+
+                lineHeight: 1.2,
+                fontWeight: 700,
+
+                color: COLORS.gold,
+              }}
+            >
+              GIÁNG SINH THƯỢNG HẠNG
+            </Typography>
+
+            <Typography
+              sx={{
+                color: COLORS.goldLight,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+
+                fontSize: {
+                  xs: 17,
+                  md: 24,
+                },
+
+                mt: 1,
+              }}
+            >
+              ƯU ĐÃI ĐẲNG CẤP, COMBO HOÀNG GIA
+            </Typography>
+
+            <Typography
+              sx={{
+                mt: 2,
+                color: COLORS.cream,
+                fontSize: 13,
+                lineHeight: 1.8,
+                maxWidth: 460,
+              }}
+            >
+              Thưởng thức ẩm thực nhanh đẳng cấp cùng
+              hương vị Giáng sinh thượng hạng. Giao tận
+              nơi trong hộp quà nhung sang trọng.
+            </Typography>
+
+            <Box
+              sx={{
+                display: 'flex',
+                gap: 1.5,
+                mt: 3,
+                flexWrap: 'wrap',
+              }}
+            >
+              <Button
+                component={RouterLink}
+                to="/"
+                variant="contained"
+                sx={{
+                  background:
+                    'linear-gradient(180deg,#e8cb85,#bd9448)',
+
+                  color: '#38120e',
+
+                  border: `1px solid ${COLORS.goldLight}`,
+                  borderRadius: 1,
+
+                  fontWeight: 800,
+                  fontSize: 12,
+
+                  '&:hover': {
+                    bgcolor: COLORS.goldLight,
+                  },
+                }}
+              >
+                Đặt ngay · Trải nghiệm
+              </Button>
+
+              <Button
+                component="a"
+                href="#christmas-menu"
+                variant="outlined"
+                sx={{
+                  color: COLORS.goldLight,
+                  borderColor: COLORS.gold,
+                  borderRadius: 1,
+                  fontWeight: 700,
+                  fontSize: 12,
+
+                  '&:hover': {
+                    borderColor: COLORS.goldLight,
+                    bgcolor: 'rgba(255,255,255,.08)',
+                  },
+                }}
+              >
+                Xem thực đơn
+              </Button>
+            </Box>
+          </Box>
+        </Container>
+      </Box>
+
+      {/* PROMOTION STRIP */}
+
+      <Box
+        sx={{
+          bgcolor: COLORS.red,
+
+          borderBottom: `1px solid ${COLORS.gold}`,
+
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+
+          flexWrap: 'wrap',
+          gap: {
+            xs: 1.5,
+            md: 4,
+          },
+
+          py: 1.5,
+          px: 2,
+        }}
+      >
+        {[
+          '🎁 Tặng quà Giáng Sinh cho đơn từ 299k',
+          '🚚 Giao hàng VIP - Miễn phí 5km',
+          '⚡ Giao nhanh thượng hạng 15 phút',
+        ].map((item) => (
+          <Typography
+            key={item}
+            sx={{
+              color: COLORS.goldLight,
+              fontSize: 12,
+              fontWeight: 500,
+              textAlign: 'center',
+            }}
+          >
+            {item}
+          </Typography>
+        ))}
+      </Box>
+    </>
+  );
 }
+
+// ==========================================
+// MAIN APP LAYOUT
+// ==========================================
 
 export default function AppLayout() {
-	const { isAuthenticated, isStaff, profile, info, logout } = useAuth();
-	const { count } = useCart();
-	const navigate = useNavigate();
-	const { pathname } = useLocation();
-	const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const {
+    isAuthenticated,
+    isStaff,
+    profile,
+    info,
+    logout,
+  } = useAuth();
 
-	const isHome = pathname === '/';
-	const displayName = profile?.firstName || profile?.username || 'Tài khoản';
-	const go = (path: string) => {
-		setAnchor(null);
-		navigate(path);
-	};
+  const { count } = useCart();
 
-	// @ts-ignore
-	return (
-		<Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
-			<PromoMarquee />
-			<AppBar
-				position="sticky"
-				color="inherit"
-				elevation={0}
-				sx={{
-					bgcolor: 'rgba(255,255,255,.92)',
-					backdropFilter: 'blur(10px)',
-					borderBottom: 1,
-					borderColor: 'divider',
-				}}
-			>
-				<Container maxWidth="lg" disableGutters sx={{ px: { xs: 1.5, sm: 3 } }}>
-					<Toolbar disableGutters sx={{ gap: 1.5, minHeight: { xs: 56, md: 68 } }}>
+  const navigate = useNavigate();
+  const location = useLocation();
 
-						<Box
-							component={RouterLink}
-							to="/"
-							aria-label="Shop Meal - Trang chủ"
-							sx={{
-								display: 'flex',
-								alignItems: 'center',
-								flexShrink: 0,
-								mr: { md: 2 },
-								textDecoration: 'none',
-							}}
-						>
-							<Box
-								component="img"
-								src="/shop-meal-logo.webp"
-								alt="Shop Meal"
-								// React 18 chưa hỗ trợ prop `fetchPriority`, phải truyền thuộc tính HTML viết thường
-								{...({ fetchpriority: 'high' } as object)}
-								sx={{
-									display: 'block',
-									width: { xs: 112, sm: 135, md: 155 },
-									height: { xs: 42, md: 50 },
-									objectFit: 'contain',
-									objectPosition: 'left center',
-								}}
-							/>
-						</Box>
+  const isHome = location.pathname === '/';
 
+  const [anchor, setAnchor] =
+    useState<HTMLElement | null>(null);
 
-						<Box sx={{ display: { xs: 'none', md: 'flex' }, flexGrow: 1, justifyContent: 'center' }}>
-							<Box sx={{ width: '100%', maxWidth: 560 }}>
-								<SearchBox />
-							</Box>
-						</Box>
-						<Box sx={{ display: { xs: 'block', md: 'none' }, flexGrow: 1 }} />
+  const displayName =
+    profile?.firstName ||
+    profile?.username ||
+    'Tài khoản';
 
-						<IconButton component={RouterLink} to="/cart" aria-label="Giỏ hàng">
-							<Badge badgeContent={count} color="secondary">
-								<ShoppingBagOutlinedIcon />
-							</Badge>
-						</IconButton>
+  const closeMenu = () => {
+    setAnchor(null);
+  };
 
-						{isAuthenticated ? (
-							<>
-								<IconButton
-									onClick={(e) => setAnchor(e.currentTarget)}
-									aria-label="Tài khoản"
-									aria-haspopup="menu"
-									sx={{ p: 0.5 }}
-								>
-									<Avatar
-										sx={{
-											width: 38,
-											height: 38,
-											bgcolor: 'primary.main',
-											overflow: 'hidden',
-											border: 2,
-											borderColor: 'primary.light',
-											transition: 'box-shadow .2s',
-											'&:hover': { boxShadow: (t) => `0 0 0 3px ${t.palette.primary.main}33` },
-										}}
-									>
-										{profile?.avatar ? (
-											<AuthImage
-												src={profile.avatar}
-												alt={displayName}
-												sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
-											/>
-										) : (
-											displayName.charAt(0).toUpperCase()
-										)}
-									</Avatar>
-								</IconButton>
-								<Menu
-									anchorEl={anchor}
-									open={!!anchor}
-									onClose={() => setAnchor(null)}
-									slotProps={{ paper: { sx: { mt: 1, minWidth: 220, borderRadius: 3 } } }}
-								>
-									<Box sx={{ px: 2, py: 1, display: 'flex', alignItems: 'center', gap: 1.5 }}>
-										<Avatar sx={{ width: 40, height: 40, bgcolor: 'primary.main', overflow: 'hidden' }}>
-											{profile?.avatar ? (
-												<AuthImage
-													src={profile.avatar}
-													alt={displayName}
-													sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
-												/>
-											) : (
-												displayName.charAt(0).toUpperCase()
-											)}
-										</Avatar>
-										<Box sx={{ minWidth: 0 }}>
-											<Typography fontWeight={600} noWrap>{displayName}</Typography>
-											<Typography variant="caption" color="text.secondary" noWrap>
-												{info?.roles?.join(', ') ?? ''}
-											</Typography>
-										</Box>
-									</Box>
-									<Divider />
-									<MenuItem onClick={() => go('/profile')}>
-										<ListItemIcon><PersonIcon fontSize="small" /></ListItemIcon>
-										Hồ sơ
-									</MenuItem>
-									<MenuItem onClick={() => go('/orders')}>
-										<ListItemIcon><ReceiptLongIcon fontSize="small" /></ListItemIcon>
-										Đơn hàng của tôi
-									</MenuItem>
-									{isStaff && (
-										<MenuItem onClick={() => go('/my-posts')}>
-											<ListItemIcon><ArticleOutlinedIcon fontSize="small" /></ListItemIcon>
-											Bài viết của tôi
-										</MenuItem>
-									)}
-									{isStaff && (
-										<MenuItem onClick={() => go('/admin')}>
-											<ListItemIcon><AdminPanelSettingsIcon fontSize="small" /></ListItemIcon>
-											Quản trị
-										</MenuItem>
-									)}
-									<Divider />
-									<MenuItem
-										onClick={async () => {
-											setAnchor(null);
-											await logout();
-											navigate('/');
-										}}
-									>
-										<ListItemIcon><LogoutIcon fontSize="small" /></ListItemIcon>
-										Đăng xuất
-									</MenuItem>
-								</Menu>
-							</>
-						) : (
-							<>
-								<Button
-									component={RouterLink}
-									to="/login"
-									variant="contained"
-									disableElevation
-									sx={{ borderRadius: 6, px: 2.5, fontWeight: 600 }}
-								>
-									Đăng nhập
-								</Button>
-							</>
-						)}
-					</Toolbar>
+  const go = (path: string) => {
+    closeMenu();
+    navigate(path);
+  };
 
-					{/* Mobile: thanh tìm kiếm */}
-					<Box sx={{ display: { xs: 'block', md: 'none' }, pb: 1.25 }}>
-						<SearchBox />
-					</Box>
-				</Container>
-			</AppBar>
+  return (
+    <Box
+      sx={{
+        minHeight: '100vh',
 
-			{/* Slide + danh mục + banner nhỏ, chỉ ở trang chủ */}
-			{isHome && <HomeHero />}
+        display: 'flex',
+        flexDirection: 'column',
 
-			{/* Nội dung trang: danh sách card sản phẩm nằm ở đây */}
-			<Container component="main" maxWidth="lg" sx={{ py: 3, flexGrow: 1 }}>
-				<Outlet />
-			</Container>
-			{isHome && (
-				<LazyOnVisible>
-					<Suspense fallback={null}>
-						<PostLayout />
-					</Suspense>
-				</LazyOnVisible>
-			)}
-			<Footer />
-		</Box>
-	);
+        bgcolor: COLORS.redDark,
+      }}
+    >
+      {/* PROMO MARQUEE */}
+
+      <PromoMarquee />
+
+      {/* HEADER */}
+
+      <AppBar
+        position="sticky"
+        elevation={0}
+        sx={{
+          bgcolor: COLORS.red,
+          color: COLORS.cream,
+
+          borderBottom: `2px solid ${COLORS.gold}`,
+
+          zIndex: 1100,
+        }}
+      >
+        <Container maxWidth="lg">
+          <Toolbar
+            disableGutters
+            sx={{
+              minHeight: {
+                xs: 60,
+                md: 70,
+              },
+
+              gap: {
+                xs: 1,
+                md: 2,
+              },
+            }}
+          >
+            {/* LOGO */}
+
+            <Box
+              component={RouterLink}
+              to="/"
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+
+                textDecoration: 'none',
+
+                flexShrink: 0,
+                mr: {
+                  md: 2,
+                },
+              }}
+            >
+              <Typography
+                sx={{
+                  color: COLORS.gold,
+                  fontFamily: 'Georgia, serif',
+                  fontSize: {
+                    xs: 19,
+                    md: 25,
+                  },
+                  fontWeight: 700,
+                  fontStyle: 'italic',
+                  lineHeight: 1.1,
+                }}
+              >
+                🍔 MerryBite
+              </Typography>
+
+              <Typography
+                sx={{
+                  color: COLORS.goldLight,
+                  fontSize: 8,
+                  letterSpacing: 0.5,
+                  textAlign: 'center',
+                }}
+              >
+                Gourmet Fast Food & Delivery
+              </Typography>
+            </Box>
+
+            {/* DESKTOP NAVIGATION */}
+
+            <Box
+              sx={{
+                display: {
+                  xs: 'none',
+                  md: 'flex',
+                },
+
+                alignItems: 'center',
+                gap: 2,
+                flexShrink: 0,
+              }}
+            >
+              {[
+                {
+                  label: 'Trang Chủ',
+                  path: '/',
+                },
+                {
+                  label: 'Thực Đơn Giáng Sinh',
+                  path: '/#christmas-menu',
+                },
+                {
+                  label: 'Ưu Đãi Đặc Biệt',
+                  path: '/#christmas-menu',
+                },
+                {
+                  label: 'Giao Hàng',
+                  path: '/orders',
+                },
+                {
+                  label: 'Về Chúng Tôi',
+                  path: '/about',
+                },
+              ].map((item) => (
+                <Button
+                  key={item.label}
+                  component={RouterLink}
+                  to={item.path}
+                  sx={{
+                    minWidth: 'auto',
+                    px: 0.5,
+
+                    color: COLORS.cream,
+                    fontSize: 12,
+                    fontWeight: 500,
+
+                    whiteSpace: 'nowrap',
+
+                    '&:hover': {
+                      color: COLORS.gold,
+                      bgcolor: 'transparent',
+                    },
+                  }}
+                >
+                  {item.label}
+                </Button>
+              ))}
+            </Box>
+
+            {/* SEARCH */}
+
+            <Box
+              sx={{
+                flex: 1,
+                maxWidth: 200,
+                ml: {
+                  xs: 'auto',
+                  md: 1,
+                },
+
+                display: {
+                  xs: 'none',
+                  sm: 'block',
+                },
+              }}
+            >
+              <SearchBox />
+            </Box>
+
+            {/* CART */}
+
+            <IconButton
+              component={RouterLink}
+              to="/cart"
+              aria-label="Giỏ hàng"
+              sx={{
+                color: COLORS.gold,
+
+                '&:hover': {
+                  bgcolor: 'rgba(255,255,255,.08)',
+                },
+              }}
+            >
+              <Badge
+                badgeContent={count}
+                sx={{
+                  '& .MuiBadge-badge': {
+                    bgcolor: COLORS.gold,
+                    color: COLORS.redDark,
+                    fontWeight: 800,
+                  },
+                }}
+              >
+                <ShoppingCartOutlinedIcon />
+              </Badge>
+            </IconButton>
+
+            {/* ACCOUNT */}
+
+            {isAuthenticated ? (
+              <>
+                <IconButton
+                  onClick={(e) => setAnchor(e.currentTarget)}
+                  aria-label="Tài khoản"
+                  sx={{
+                    p: 0.5,
+                    color: COLORS.gold,
+                  }}
+                >
+                  <Avatar
+                    sx={{
+                      width: 35,
+                      height: 35,
+
+                      bgcolor: COLORS.gold,
+                      color: COLORS.red,
+
+                      border: `1px solid ${COLORS.goldLight}`,
+
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {profile?.avatar ? (
+                      <AuthImage
+                        src={profile.avatar}
+                        alt={displayName}
+                        sx={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                        }}
+                      />
+                    ) : (
+                      displayName.charAt(0).toUpperCase()
+                    )}
+                  </Avatar>
+                </IconButton>
+
+                <Menu
+                  anchorEl={anchor}
+                  open={Boolean(anchor)}
+                  onClose={closeMenu}
+                  slotProps={{
+                    paper: {
+                      sx: {
+                        mt: 1,
+                        minWidth: 220,
+
+                        bgcolor: COLORS.cream,
+                        color: COLORS.text,
+
+                        border: `1px solid ${COLORS.gold}`,
+                        borderRadius: 2,
+                      },
+                    },
+                  }}
+                >
+                  <Box sx={{ px: 2, py: 1.5 }}>
+                    <Typography
+                      fontWeight={800}
+                      sx={{ color: COLORS.red }}
+                    >
+                      {displayName}
+                    </Typography>
+
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                    >
+                      {info?.roles?.join(', ') ?? ''}
+                    </Typography>
+                  </Box>
+
+                  <Divider />
+
+                  <MenuItem onClick={() => go('/profile')}>
+                    <ListItemIcon>
+                      <PersonOutlineIcon fontSize="small" />
+                    </ListItemIcon>
+                    Hồ sơ cá nhân
+                  </MenuItem>
+
+                  <MenuItem onClick={() => go('/orders')}>
+                    <ListItemIcon>
+                      <ReceiptLongIcon fontSize="small" />
+                    </ListItemIcon>
+                    Đơn hàng của tôi
+                  </MenuItem>
+
+                  {isStaff && (
+                    <MenuItem onClick={() => go('/my-posts')}>
+                      <ListItemIcon>
+                        <ArticleOutlinedIcon fontSize="small" />
+                      </ListItemIcon>
+                      Bài viết của tôi
+                    </MenuItem>
+                  )}
+
+                  {isStaff && (
+                    <MenuItem onClick={() => go('/admin')}>
+                      <ListItemIcon>
+                        <AdminPanelSettingsIcon fontSize="small" />
+                      </ListItemIcon>
+                      Quản trị hệ thống
+                    </MenuItem>
+                  )}
+
+                  <Divider />
+
+                  <MenuItem
+                    onClick={async () => {
+                      closeMenu();
+                      await logout();
+                      navigate('/');
+                    }}
+                    sx={{
+                      color: COLORS.red,
+                    }}
+                  >
+                    <ListItemIcon>
+                      <LogoutIcon
+                        fontSize="small"
+                        sx={{ color: COLORS.red }}
+                      />
+                    </ListItemIcon>
+
+                    Đăng xuất
+                  </MenuItem>
+                </Menu>
+              </>
+            ) : (
+              <Button
+                component={RouterLink}
+                to="/login"
+                sx={{
+                  minWidth: 'auto',
+
+                  px: {
+                    xs: 1.2,
+                    md: 2,
+                  },
+
+                  py: 0.8,
+
+                  bgcolor: COLORS.gold,
+                  color: COLORS.redDark,
+
+                  border: `1px solid ${COLORS.goldLight}`,
+                  borderRadius: 1,
+
+                  fontWeight: 800,
+                  fontSize: 11,
+
+                  whiteSpace: 'nowrap',
+
+                  '&:hover': {
+                    bgcolor: COLORS.goldLight,
+                  },
+                }}
+              >
+                Đăng nhập
+              </Button>
+            )}
+          </Toolbar>
+
+          {/* MOBILE SEARCH */}
+
+          <Box
+            sx={{
+              display: {
+                xs: 'block',
+                sm: 'none',
+              },
+              pb: 1.5,
+            }}
+          >
+            <SearchBox />
+          </Box>
+        </Container>
+      </AppBar>
+
+      {/* HOME PAGE */}
+
+      {isHome && (
+        <>
+          <ChristmasHero />
+
+          <Container
+            maxWidth="lg"
+            sx={{
+              pt: 3,
+            }}
+          >
+            <CategorySidebar />
+          </Container>
+        </>
+      )}
+
+      {/* MAIN CONTENT */}
+
+      <Container
+        component="main"
+        maxWidth="lg"
+        id={isHome ? 'christmas-menu' : undefined}
+        sx={{
+          flexGrow: 1,
+          py: {
+            xs: 3,
+            md: 4,
+          },
+        }}
+      >
+        {isHome && (
+          <>
+            <Typography
+              component="h2"
+              sx={{
+                color: COLORS.gold,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                fontSize: 19,
+                mb: 2,
+              }}
+            >
+              HOT DEALS & PREMIUM SELECTION
+            </Typography>
+
+            <PromoSlider />
+
+            <Divider
+              sx={{
+                my: 4,
+                borderColor: 'rgba(214,179,107,.4)',
+              }}
+            />
+          </>
+        )}
+
+        <Outlet />
+      </Container>
+
+      {/* POSTS */}
+
+      {isHome && (
+        <LazyOnVisible>
+          <Suspense fallback={null}>
+            <PostLayout />
+          </Suspense>
+        </LazyOnVisible>
+      )}
+
+      {/* FOOTER */}
+
+      <Footer />
+    </Box>
+  );
 }

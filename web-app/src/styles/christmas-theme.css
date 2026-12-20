@@ -1,0 +1,634 @@
+
+/* ========================================
+   MERRYBITE CHRISTMAS THEME
+======================================== */
+
+:root {
+  --christmas-red: #650f13;
+  --christmas-red-dark: #350d0e;
+  --christmas-red-light: #8d2023;
+
+  --christmas-gold: #d6b36b;
+  --christmas-gold-light: #f1d99c;
+
+  --christmas-cream: #f7eedb;
+  --christmas-white: #fffaf0;
+
+  --christmas-text: #321b15;
+  --christmas-muted: #806b54;
+
+  --christmas-border: #c6a45d;
+
+  --christmas-shadow:
+    0 5px 20px rgba(30, 5, 5, 0.2);
+}
+
+/* ========================================
+   GLOBAL
+======================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--christmas-red-dark);
+  color: var(--christmas-cream);
+}
+
+a {
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+}
+
+/* ========================================
+   HEADER
+======================================== */
+
+.christmas-header {
+  width: 100%;
+  min-height: 70px;
+
+  background:
+    linear-gradient(
+      90deg,
+      #490d10,
+      #79171a,
+      #490d10
+    );
+
+  border-bottom: 2px solid var(--christmas-gold);
+
+  box-shadow: var(--christmas-shadow);
+
+  position: sticky;
+  top: 0;
+  z-index: 1100;
+}
+
+.christmas-header-inner {
+  max-width: 1250px;
+  min-height: 70px;
+
+  margin: auto;
+  padding: 0 20px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.christmas-logo {
+  color: var(--christmas-gold);
+  font-family: Georgia, serif;
+  font-size: 25px;
+  font-style: italic;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.christmas-nav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.christmas-nav a {
+  color: var(--christmas-cream);
+  font-size: 13px;
+  transition: .25s;
+}
+
+.christmas-nav a:hover,
+.christmas-nav a.active {
+  color: var(--christmas-gold);
+}
+
+/* ========================================
+   BUTTON
+======================================== */
+
+.christmas-button {
+  background:
+    linear-gradient(
+      180deg,
+      #e8cb85,
+      #bd9448
+    );
+
+  color: #38120e;
+
+  border: 1px solid #f5dda0;
+  border-radius: 7px;
+
+  padding: 10px 20px;
+
+  font-size: 13px;
+  font-weight: bold;
+
+  cursor: pointer;
+
+  transition: .25s;
+}
+
+.christmas-button:hover {
+  background: #f5dfa2;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(214,179,107,.3);
+}
+
+.christmas-button-red {
+  background: linear-gradient(
+    180deg,
+    #a9232d,
+    #650f13
+  );
+
+  color: #fff4dc;
+  border: 1px solid var(--christmas-gold);
+}
+
+/* ========================================
+   HERO BANNER
+======================================== */
+
+.christmas-hero {
+  min-height: 310px;
+
+  position: relative;
+
+  display: flex;
+  align-items: center;
+
+  overflow: hidden;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(55, 5, 8, .95) 0%,
+      rgba(75, 8, 10, .85) 45%,
+      rgba(75, 8, 10, .1) 100%
+    ),
+    url('/christmas-hero.webp');
+
+  background-size: cover;
+  background-position: center;
+}
+
+.christmas-hero-content {
+  max-width: 1250px;
+  width: 100%;
+
+  margin: auto;
+  padding: 45px 25px;
+
+  position: relative;
+  z-index: 2;
+}
+
+.christmas-hero h1 {
+  color: var(--christmas-gold);
+
+  font-family: Georgia, serif;
+
+  font-size: clamp(28px, 4vw, 46px);
+  line-height: 1.2;
+
+  margin: 0 0 12px;
+
+  text-transform: uppercase;
+}
+
+.christmas-hero h2 {
+  color: var(--christmas-gold-light);
+
+  font-family: Georgia, serif;
+
+  font-size: clamp(18px, 2.5vw, 27px);
+
+  margin: 0 0 15px;
+}
+
+.christmas-hero p {
+  max-width: 480px;
+
+  color: #f7e9d0;
+
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* ========================================
+   PROMOTION BAR
+======================================== */
+
+.christmas-promotion {
+  background: linear-gradient(
+    90deg,
+    #500c10,
+    #861b20,
+    #500c10
+  );
+
+  border-top: 1px solid var(--christmas-gold);
+  border-bottom: 1px solid var(--christmas-gold);
+
+  padding: 12px 15px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+
+  gap: 25px;
+
+  color: var(--christmas-gold-light);
+  font-size: 13px;
+}
+
+/* ========================================
+   MAIN CONTENT
+======================================== */
+
+.christmas-main {
+  max-width: 1250px;
+  width: 100%;
+
+  margin: auto;
+  padding: 30px 20px 60px;
+}
+
+.christmas-section-title {
+  color: var(--christmas-gold);
+
+  font-family: Georgia, serif;
+
+  font-size: 20px;
+  font-weight: bold;
+
+  margin-bottom: 22px;
+}
+
+/* ========================================
+   CATEGORY
+======================================== */
+
+.christmas-categories {
+  display: grid;
+
+  grid-template-columns:
+    repeat(6, minmax(0, 1fr));
+
+  gap: 20px;
+
+  margin-bottom: 35px;
+}
+
+.christmas-category {
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  text-align: center;
+
+  gap: 10px;
+
+  color: var(--christmas-cream);
+
+  cursor: pointer;
+  transition: .25s;
+}
+
+.christmas-category:hover {
+  color: var(--christmas-gold);
+  transform: translateY(-5px);
+}
+
+.christmas-category-image {
+  width: 78px;
+  height: 78px;
+
+  border-radius: 50%;
+
+  border: 2px solid var(--christmas-gold);
+
+  background: var(--christmas-cream);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  overflow: hidden;
+
+  box-shadow:
+    0 0 0 4px rgba(214,179,107,.15),
+    0 5px 15px rgba(0,0,0,.25);
+}
+
+.christmas-category-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.christmas-category span {
+  font-size: 13px;
+}
+
+/* ========================================
+   PRODUCT CARD
+======================================== */
+
+.christmas-product-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+
+  gap: 18px;
+}
+
+.christmas-product-card {
+  background: var(--christmas-cream);
+
+  border: 2px solid var(--christmas-gold);
+
+  border-radius: 10px;
+
+  overflow: hidden;
+
+  color: var(--christmas-text);
+
+  box-shadow: var(--christmas-shadow);
+
+  transition: .25s;
+}
+
+.christmas-product-card:hover {
+  transform: translateY(-5px);
+
+  box-shadow:
+    0 10px 25px rgba(0,0,0,.3);
+}
+
+.christmas-product-image {
+  width: 100%;
+  height: 170px;
+
+  object-fit: cover;
+
+  background: #e8dcc4;
+}
+
+.christmas-product-info {
+  padding: 12px;
+}
+
+.christmas-product-name {
+  font-family: Georgia, serif;
+
+  font-size: 15px;
+  font-weight: bold;
+
+  color: #321b15;
+
+  margin-bottom: 8px;
+}
+
+.christmas-product-price {
+  color: #8c171d;
+
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.christmas-product-old-price {
+  color: #998b78;
+
+  font-size: 12px;
+  text-decoration: line-through;
+}
+
+.christmas-product-rating {
+  color: #c5a04d;
+  font-size: 15px;
+  margin: 8px 0;
+}
+
+.christmas-add-cart {
+  width: 100%;
+
+  background: linear-gradient(
+    90deg,
+    #8b171d,
+    #5d0d12
+  );
+
+  color: #fff2d6;
+
+  border: 1px solid var(--christmas-gold);
+
+  border-radius: 6px;
+
+  padding: 10px;
+
+  font-weight: bold;
+  cursor: pointer;
+
+  transition: .2s;
+}
+
+.christmas-add-cart:hover {
+  background: #b3262d;
+}
+
+/* ========================================
+   SEARCH
+======================================== */
+
+.christmas-search {
+  display: flex;
+  align-items: center;
+
+  background: var(--christmas-cream);
+
+  border: 1px solid var(--christmas-gold);
+
+  border-radius: 7px;
+
+  padding: 5px 10px;
+}
+
+.christmas-search input {
+  flex: 1;
+
+  min-width: 0;
+
+  background: transparent;
+
+  color: var(--christmas-text);
+
+  border: 0;
+  outline: 0;
+
+  padding: 10px;
+
+  font-size: 13px;
+}
+
+/* ========================================
+   FOOTER
+======================================== */
+
+.christmas-footer {
+  background:
+    linear-gradient(
+      135deg,
+      #350b0d,
+      #681317
+    );
+
+  border-top: 2px solid var(--christmas-gold);
+
+  padding: 40px 20px;
+
+  color: var(--christmas-cream);
+}
+
+.christmas-footer-inner {
+  max-width: 1250px;
+  margin: auto;
+
+  display: grid;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
+  gap: 30px;
+}
+
+.christmas-footer h3 {
+  color: var(--christmas-gold);
+  font-family: Georgia, serif;
+}
+
+.christmas-footer p,
+.christmas-footer a {
+  color: #e7d5b8;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+/* ========================================
+   MATERIAL UI OVERRIDES
+======================================== */
+
+.MuiButton-contained {
+  background: linear-gradient(
+    180deg,
+    #a9232d,
+    #650f13
+  ) !important;
+
+  color: #fff5e3 !important;
+}
+
+.MuiButton-contained:hover {
+  background: #8d2023 !important;
+}
+
+.MuiPaper-root {
+  border-color: var(--christmas-gold);
+}
+
+.MuiOutlinedInput-root.Mui-focused
+.MuiOutlinedInput-notchedOutline {
+  border-color: var(--christmas-gold) !important;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 900px) {
+  .christmas-categories {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+  }
+
+  .christmas-product-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .christmas-header-inner {
+    padding: 0 12px;
+    gap: 10px;
+  }
+
+  .christmas-nav {
+    display: none;
+  }
+
+  .christmas-hero {
+    min-height: 380px;
+
+    background-position: 60% center;
+  }
+
+  .christmas-hero-content {
+    padding: 35px 20px;
+  }
+
+  .christmas-categories {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+
+    gap: 15px 8px;
+  }
+
+  .christmas-category-image {
+    width: 65px;
+    height: 65px;
+  }
+
+  .christmas-category span {
+    font-size: 11px;
+  }
+
+  .christmas-product-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 10px;
+  }
+
+  .christmas-product-image {
+    height: 125px;
+  }
+
+  .christmas-product-info {
+    padding: 8px;
+  }
+
+  .christmas-product-name {
+    font-size: 13px;
+  }
+
+  .christmas-footer-inner {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+}
